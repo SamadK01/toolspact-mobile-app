@@ -19,3 +19,12 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Safe forced injection block for react-native-svg and other libraries
+subprojects { project ->
+    project.plugins.withType(com.android.build.gradle.BasePlugin) {
+        project.android {
+            compileSdk = 37
+        }
+    }
+}
