@@ -1,7 +1,11 @@
-import { Alert, Platform, PermissionsAndroid } from 'react-native';
+import { Alert, NativeModules, Platform, PermissionsAndroid } from 'react-native';
 import Share from 'react-native-share';
 
 export type FileCategory = 'image' | 'video' | 'document';
+
+const { MediaStoreSaver } = NativeModules as {
+  MediaStoreSaver?: { save: (source: string, fileName: string, mimeType: string, category: FileCategory) => Promise<string> };
+};
 
 // Safe CameraRoll loading to prevent runtime null module crashes
 let CameraRoll: any = null;
@@ -84,6 +88,16 @@ function prepareFileUrl(fileUri: string, fileName: string): string {
   return `data:text/plain;charset=utf-8,${encodeURIComponent(fileUri)}`;
 }
 
+function mimeTypeFor(fileName: string): string {
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  const types: Record<string, string> = {
+    csv: 'text/csv', gif: 'image/gif', ico: 'image/x-icon', jpeg: 'image/jpeg', jpg: 'image/jpeg',
+    json: 'application/json', pdf: 'application/pdf', png: 'image/png', svg: 'image/svg+xml',
+    txt: 'text/plain', webp: 'image/webp', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  };
+  return types[ext || ''] || 'application/octet-stream';
+}
+
 /**
  * Fallback saving dialog via native share sheet ("Choose where to save your file").
  */
@@ -141,6 +155,13 @@ export async function downloadFileToDevice(
   const preparedUrl = prepareFileUrl(fileUri, fileName);
 
   try {
+    if (Platform.OS === 'android' && Platform.Version >= 29 && MediaStoreSaver?.save) {
+      const savedUri = await MediaStoreSaver.save(preparedUrl, fileName, mimeTypeFor(fileName), category);
+      const location = category === 'document' ? 'Downloads/ToolsPact' : 'your Gallery in the ToolsPact album';
+      Alert.alert('Download Complete', `Saved to ${location}.`);
+      return Boolean(savedUri);
+    }
+
     // Media saving via CameraRoll if available
     if ((category === 'image' || category === 'video') && CameraRoll?.save) {
       try {

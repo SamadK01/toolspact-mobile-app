@@ -4,8 +4,8 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { TOOLS_REGISTRY } from '../data/toolsRegistry';
 import { ToolCard } from '../components/common/ToolCard';
@@ -27,7 +27,7 @@ export const FavoritesScreen: React.FC<{ navigation: any }> = ({ navigation }) =
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
         <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>Favorites</Text>
         <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>

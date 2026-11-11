@@ -4,9 +4,9 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { CATEGORIES, TOOLS_REGISTRY } from '../data/toolsRegistry';
 import { categoryColors } from '../theme/colors';
@@ -23,7 +23,7 @@ export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
         <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>Categories</Text>
         <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>

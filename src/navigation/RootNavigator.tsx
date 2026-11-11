@@ -7,6 +7,7 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { CategoriesScreen } from '../screens/CategoriesScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
 
 // Phase 2: Dev & Text Tools
 import { JsonFormatterScreen } from '../screens/tools/dev/JsonFormatterScreen';
@@ -128,6 +129,7 @@ export function RootNavigator() {
     >
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="MainTabs" component={BottomTabs} />
+        <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
 
         {/* Phase 2: Dev & Text Utilities */}
         <Stack.Screen name="JsonFormatter" component={JsonFormatterScreen} />

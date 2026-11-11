@@ -85,7 +85,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({ tool, onPress, horizontal = 
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    padding: 18,
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 12,
@@ -108,13 +108,13 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   title: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
     marginBottom: 6,
   },
   description: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
   },
   badge: {
     alignSelf: 'flex-start',
@@ -130,11 +130,12 @@ const styles = StyleSheet.create({
   horizontalContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
+    padding: 14,
     borderRadius: 14,
     borderWidth: 1,
     marginRight: 10,
-    width: 220,
+    width: 250,
+    minHeight: 84,
   },
   horizontalTextWrapper: {
     marginLeft: 12,

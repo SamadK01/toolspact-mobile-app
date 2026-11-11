@@ -5,9 +5,9 @@ import {
   StyleSheet,
   FlatList,
   ScrollView,
-  SafeAreaView,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { TOOLS_REGISTRY, CATEGORIES } from '../data/toolsRegistry';
 import { ToolItem, ToolCategory } from '../types/tools';
@@ -47,7 +47,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.background }]}>
       {/* App Branding Top Header */}
       <View style={styles.topHeader}>
         <View>

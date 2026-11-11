@@ -19,19 +19,19 @@ export interface ThemeColors {
 }
 
 export const darkTheme: ThemeColors = {
-  background: '#0F172A', // Deep slate
-  card: '#1E293B',
+  background: '#0B1020',
+  card: '#182238',
   cardBorder: 'rgba(255, 255, 255, 0.08)',
   textPrimary: '#F8FAFC',
   textSecondary: '#94A3B8',
   textMuted: '#64748B',
-  accent: '#6366F1', // Indigo accent
-  accentLight: 'rgba(99, 102, 241, 0.15)',
-  border: '#334155',
-  inputBg: '#0F172A',
-  tabBar: '#1E293B',
-  tabBarActive: '#818CF8',
-  tabBarInactive: '#64748B',
+  accent: '#7C83FD',
+  accentLight: 'rgba(124, 131, 253, 0.18)',
+  border: '#32415D',
+  inputBg: '#10192B',
+  tabBar: '#141E31',
+  tabBarActive: '#9EA4FF',
+  tabBarInactive: '#71809A',
   success: '#10B981',
   error: '#EF4444',
   warning: '#F59E0B',

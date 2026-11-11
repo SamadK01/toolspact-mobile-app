@@ -11,12 +11,16 @@ interface AppContextType {
   isFavorite: (toolId: string) => boolean;
   recentTools: string[];
   addRecentTool: (toolId: string) => void;
+  isLoading: boolean;
+  hasCompletedOnboarding: boolean;
+  completeOnboarding: () => void;
 }
 
 const STORAGE_KEYS = {
   THEME: '@toolspact_theme',
   FAVORITES: '@toolspact_favorites',
   RECENTS: '@toolspact_recents',
+  ONBOARDING: '@toolspact_onboarding_complete',
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -25,29 +29,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   const [favorites, setFavorites] = useState<string[]>(['json-formatter', 'pdf-suite', 'smart-image-compressor']);
   const [recentTools, setRecentTools] = useState<string[]>(['json-formatter', 'base64', 'hash-generator']);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
 
   useEffect(() => {
     loadPersistedData();
   }, []);
 
   const loadPersistedData = async () => {
+    const startedAt = Date.now();
     try {
-      const savedTheme = await AsyncStorage.getItem(STORAGE_KEYS.THEME);
+      const [savedTheme, savedFavs, savedRecents, onboardingComplete] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.THEME),
+        AsyncStorage.getItem(STORAGE_KEYS.FAVORITES),
+        AsyncStorage.getItem(STORAGE_KEYS.RECENTS),
+        AsyncStorage.getItem(STORAGE_KEYS.ONBOARDING),
+      ]);
       if (savedTheme !== null) {
         setIsDarkMode(savedTheme === 'dark');
       }
 
-      const savedFavs = await AsyncStorage.getItem(STORAGE_KEYS.FAVORITES);
       if (savedFavs) {
         setFavorites(JSON.parse(savedFavs));
       }
 
-      const savedRecents = await AsyncStorage.getItem(STORAGE_KEYS.RECENTS);
       if (savedRecents) {
         setRecentTools(JSON.parse(savedRecents));
       }
+      setHasCompletedOnboarding(onboardingComplete === 'true');
     } catch (e) {
       console.warn('Failed to load persisted data:', e);
+    } finally {
+      const remainingSplashTime = Math.max(0, 1100 - (Date.now() - startedAt));
+      setTimeout(() => setIsLoading(false), remainingSplashTime);
+    }
+  };
+
+  const completeOnboarding = async () => {
+    setHasCompletedOnboarding(true);
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING, 'true');
+    } catch (e) {
+      console.warn('Failed to save onboarding preference:', e);
     }
   };
 
@@ -100,6 +123,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isFavorite,
         recentTools,
         addRecentTool,
+        isLoading,
+        hasCompletedOnboarding,
+        completeOnboarding,
       }}
     >
       {children}

@@ -111,12 +111,27 @@ export const Icon: React.FC<IconProps> = ({ name, size = 24, color = '#FFFFFF' }
           <Polyline points="12 19 5 12 12 5" />
         </Svg>
       );
+    case 'arrow-right':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <Line x1="5" y1="12" x2="19" y2="12" />
+          <Polyline points="12 5 19 12 12 19" />
+        </Svg>
+      );
+    case 'shield':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <Path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z" />
+          <Polyline points="9 12 11 14 15 10" />
+        </Svg>
+      );
     default:
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <Circle cx="12" cy="12" r="10" />
-          <Line x1="12" y1="8" x2="12" y2="12" />
-          <Line x1="12" y1="16" x2="12.01" y2="16" />
+          <Rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <Rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <Rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <Rect x="14" y="14" width="7" height="7" rx="1.5" />
         </Svg>
       );
   }

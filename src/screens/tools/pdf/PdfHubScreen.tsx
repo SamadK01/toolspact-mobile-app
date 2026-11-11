@@ -110,7 +110,11 @@ export const PdfHubScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       />
 
       {/* Tabs */}
-      <View style={[styles.tabBar, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.tabBar, { backgroundColor: theme.card, borderColor: theme.border }]}
+      >
         <TouchableOpacity
           style={[styles.tab, activeTab === 'merge' && { backgroundColor: theme.accent }]}
           onPress={() => setActiveTab('merge')}
@@ -135,7 +139,7 @@ export const PdfHubScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             Image to PDF
           </Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
 
       <ScrollView contentContainerStyle={styles.content}>
         {activeTab === 'merge' && (
@@ -266,10 +270,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     padding: 3,
+    gap: 4,
   },
   tab: {
-    flex: 1,
+    minWidth: 106,
+    flexGrow: 1,
     paddingVertical: 10,
+    paddingHorizontal: 10,
     alignItems: 'center',
     borderRadius: 8,
   },

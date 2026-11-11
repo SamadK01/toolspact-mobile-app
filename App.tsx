@@ -3,9 +3,14 @@ import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from './src/context/AppContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { SplashScreen } from './src/screens/SplashScreen';
 
 function AppInner() {
-  const { isDarkMode } = useApp();
+  const { isDarkMode, isLoading, hasCompletedOnboarding } = useApp();
+
+  if (isLoading) return <SplashScreen />;
+  if (!hasCompletedOnboarding) return <OnboardingScreen />;
 
   return (
     <>

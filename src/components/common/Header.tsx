@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Platform, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../context/AppContext';
 import { Icon } from './Icon';
 
@@ -19,9 +20,19 @@ export const Header: React.FC<HeaderProps> = ({
   rightAction,
 }) => {
   const { theme } = useApp();
+  const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background, borderBottomColor: theme.border }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.background,
+          borderBottomColor: theme.border,
+          paddingTop: Platform.OS === 'android' ? Math.max(insets.top, 10) : 10,
+        },
+      ]}
+    >
       <View style={styles.leftContainer}>
         {showBack && (
           <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backButton}>
@@ -29,8 +40,14 @@ export const Header: React.FC<HeaderProps> = ({
           </TouchableOpacity>
         )}
         <View style={styles.titleContainer}>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
-          {subtitle && <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>}
+          <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
+            {title}
+          </Text>
+          {subtitle && (
+            <Text style={[styles.subtitle, { color: theme.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
+              {subtitle}
+            </Text>
+          )}
         </View>
       </View>
       {rightAction && <View style={styles.rightContainer}>{rightAction}</View>}
@@ -40,8 +57,9 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    minHeight: 64,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -53,14 +71,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   backButton: {
-    marginRight: 14,
-    padding: 4,
+    width: 40,
+    height: 40,
+    marginRight: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   titleContainer: {
     flex: 1,
   },
   title: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
     letterSpacing: -0.3,
   },
@@ -70,5 +91,6 @@ const styles = StyleSheet.create({
   },
   rightContainer: {
     marginLeft: 12,
+    flexShrink: 0,
   },
 });

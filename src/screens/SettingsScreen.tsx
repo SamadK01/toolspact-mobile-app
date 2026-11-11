@@ -4,18 +4,20 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   TouchableOpacity,
   Switch,
+  Linking,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Icon } from '../components/common/Icon';
 
-export const SettingsScreen: React.FC = () => {
+export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme, isDarkMode, toggleTheme } = useApp();
+  const openWebsite = () => Linking.openURL('https://tools.wskcommerce.com/').catch(() => undefined);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
         <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>Settings</Text>
         <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
@@ -24,8 +26,7 @@ export const SettingsScreen: React.FC = () => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Appearance Group */}
-        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>APPEARANCE</Text>
+        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PREFERENCES</Text>
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.row}>
             <View style={styles.rowLeft}>
@@ -41,10 +42,16 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Security & Privacy */}
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PRIVACY & SECURITY</Text>
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <View style={styles.row}>
+          <TouchableOpacity style={styles.row} onPress={() => navigation.navigate('PrivacyPolicy')}>
+            <View style={styles.rowLeft}>
+              <Icon name="shield" size={20} color={theme.accent} />
+              <View><Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Privacy Policy</Text><Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>How local data and files are handled</Text></View>
+            </View>
+            <Icon name="arrow-right" size={18} color={theme.textMuted} />
+          </TouchableOpacity>
+          <View style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]}>
             <View style={styles.rowLeft}>
               <Icon name="check" size={20} color={theme.success} />
               <View>
@@ -72,6 +79,13 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Platform</Text>
             <Text style={[styles.rowValue, { color: theme.textSecondary }]}>React Native Native CLI</Text>
           </View>
+          <TouchableOpacity style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]} onPress={openWebsite}>
+            <View style={styles.rowLeft}>
+              <Icon name="grid" size={20} color={theme.accent} />
+              <View><Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Created by WSK Commerce</Text><Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>tools.wskcommerce.com</Text></View>
+            </View>
+            <Icon name="arrow-right" size={18} color={theme.textMuted} />
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
