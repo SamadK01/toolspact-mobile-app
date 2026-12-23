@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -6,14 +6,36 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
-  Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { utf8ByteLength } from '../../../utils/cryptoUtils';
+import { formatBytes } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
+
+function inspectJsonStructure(val: any, depth = 1): { keys: number; maxDepth: number } {
+  if (val === null || typeof val !== 'object') return { keys: 0, maxDepth: depth };
+  if (Array.isArray(val)) {
+    return val.reduce(
+      (acc, item) => {
+        const sub = inspectJsonStructure(item, depth + 1);
+        return { keys: acc.keys + sub.keys, maxDepth: Math.max(acc.maxDepth, sub.maxDepth) };
+      },
+      { keys: 0, maxDepth: depth }
+    );
+  }
+  const entries = Object.entries(val);
+  return entries.reduce(
+    (acc, [, v]) => {
+      const sub = inspectJsonStructure(v, depth + 1);
+      return { keys: acc.keys + sub.keys, maxDepth: Math.max(acc.maxDepth, sub.maxDepth) };
+    },
+    { keys: entries.length, maxDepth: depth }
+  );
+}
 
 export const JsonFormatterScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme } = useApp();
@@ -22,6 +44,19 @@ export const JsonFormatterScreen: React.FC<{ navigation: any }> = ({ navigation 
   const [errorMsg, setErrorMsg] = useState('');
   const [indentSpaces, setIndentSpaces] = useState<number>(2);
   const [copied, setCopied] = useState(false);
+
+  const jsonStats = useMemo(() => {
+    const trimmed = inputJson.trim();
+    if (!trimmed) return null;
+    const bytes = utf8ByteLength(inputJson);
+    try {
+      const parsed = JSON.parse(trimmed);
+      const { keys, maxDepth } = inspectJsonStructure(parsed);
+      return { valid: true, bytes, keys, maxDepth };
+    } catch {
+      return { valid: false, bytes, keys: 0, maxDepth: 0 };
+    }
+  }, [inputJson]);
 
   const formatJson = (indent: number) => {
     if (!inputJson.trim()) {
@@ -76,7 +111,7 @@ export const JsonFormatterScreen: React.FC<{ navigation: any }> = ({ navigation 
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
       <Header
         title="JSON Formatter"
         subtitle="Format, validate & minify JSON"
@@ -89,7 +124,11 @@ export const JsonFormatterScreen: React.FC<{ navigation: any }> = ({ navigation 
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         {/* Action Controls Bar */}
         <View style={styles.actionRow}>
           <TouchableOpacity
@@ -144,6 +183,19 @@ export const JsonFormatterScreen: React.FC<{ navigation: any }> = ({ navigation 
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Live JSON Stats Bar */}
+        {jsonStats && (
+          <View style={[styles.statsBar, { backgroundColor: theme.card, borderColor: theme.border }]}>
+            <Text style={[styles.statPill, { color: jsonStats.valid ? theme.success : theme.error }]}>
+              {jsonStats.valid ? '✓ Valid JSON' : '✗ Invalid JSON'}
+            </Text>
+            <Text style={[styles.statPill, { color: theme.textSecondary }]}>
+              {formatBytes(jsonStats.bytes)}
+              {jsonStats.valid ? ` · ${jsonStats.keys} keys · depth ${jsonStats.maxDepth}` : ''}
+            </Text>
+          </View>
+        )}
 
         {/* Syntax Error Alert */}
         {errorMsg !== '' && (
@@ -229,7 +281,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
+    padding: 18,
+    paddingBottom: 32,
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+  },
+  statsBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 12,
+    gap: 6,
+  },
+  statPill: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   headerBtn: {
     padding: 6,

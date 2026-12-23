@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../context/AppContext';
 import { Icon } from './Icon';
@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
         {
           backgroundColor: theme.background,
           borderBottomColor: theme.border,
-          paddingTop: Platform.OS === 'android' ? Math.max(insets.top, 10) : 10,
+          paddingTop: Math.max(insets.top, 10),
         },
       ]}
     >
@@ -40,11 +40,21 @@ export const Header: React.FC<HeaderProps> = ({
           </TouchableOpacity>
         )}
         <View style={styles.titleContainer}>
-          <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
+          <Text
+            style={[styles.title, { color: theme.textPrimary }]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            maxFontSizeMultiplier={1.2}
+          >
             {title}
           </Text>
           {subtitle && (
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
+            <Text
+              style={[styles.subtitle, { color: theme.textSecondary }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              maxFontSizeMultiplier={1.15}
+            >
               {subtitle}
             </Text>
           )}

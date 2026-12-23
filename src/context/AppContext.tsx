@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { darkTheme, lightTheme, ThemeColors } from '../theme/colors';
 
@@ -27,110 +27,107 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
-  const [favorites, setFavorites] = useState<string[]>(['json-formatter', 'pdf-suite', 'smart-image-compressor']);
-  const [recentTools, setRecentTools] = useState<string[]>(['json-formatter', 'base64', 'hash-generator']);
+  const [favorites, setFavorites] = useState<string[]>(['smart-image-compressor', 'pdf-suite', 'bg-remover']);
+  const [recentTools, setRecentTools] = useState<string[]>(['smart-image-compressor', 'pdf-suite', 'doc-scanner']);
   const [isLoading, setIsLoading] = useState(true);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    const loadPersistedData = async () => {
+      const startedAt = Date.now();
+      try {
+        const [savedTheme, savedFavs, savedRecents, onboardingComplete] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEYS.THEME),
+          AsyncStorage.getItem(STORAGE_KEYS.FAVORITES),
+          AsyncStorage.getItem(STORAGE_KEYS.RECENTS),
+          AsyncStorage.getItem(STORAGE_KEYS.ONBOARDING),
+        ]);
+        if (!active) return;
+        if (savedTheme !== null) setIsDarkMode(savedTheme === 'dark');
+        if (savedFavs) setFavorites(JSON.parse(savedFavs));
+        if (savedRecents) setRecentTools(JSON.parse(savedRecents));
+        setHasCompletedOnboarding(onboardingComplete === 'true');
+      } catch (e) {
+        console.warn('Failed to load persisted data:', e);
+      } finally {
+        const remaining = Math.max(0, 750 - (Date.now() - startedAt));
+        setTimeout(() => {
+          if (active) setIsLoading(false);
+        }, remaining);
+      }
+    };
     loadPersistedData();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const loadPersistedData = async () => {
-    const startedAt = Date.now();
-    try {
-      const [savedTheme, savedFavs, savedRecents, onboardingComplete] = await Promise.all([
-        AsyncStorage.getItem(STORAGE_KEYS.THEME),
-        AsyncStorage.getItem(STORAGE_KEYS.FAVORITES),
-        AsyncStorage.getItem(STORAGE_KEYS.RECENTS),
-        AsyncStorage.getItem(STORAGE_KEYS.ONBOARDING),
-      ]);
-      if (savedTheme !== null) {
-        setIsDarkMode(savedTheme === 'dark');
-      }
-
-      if (savedFavs) {
-        setFavorites(JSON.parse(savedFavs));
-      }
-
-      if (savedRecents) {
-        setRecentTools(JSON.parse(savedRecents));
-      }
-      setHasCompletedOnboarding(onboardingComplete === 'true');
-    } catch (e) {
-      console.warn('Failed to load persisted data:', e);
-    } finally {
-      const remainingSplashTime = Math.max(0, 1100 - (Date.now() - startedAt));
-      setTimeout(() => setIsLoading(false), remainingSplashTime);
-    }
-  };
-
-  const completeOnboarding = async () => {
+  const completeOnboarding = useCallback(() => {
     setHasCompletedOnboarding(true);
-    try {
-      await AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING, 'true');
-    } catch (e) {
-      console.warn('Failed to save onboarding preference:', e);
-    }
-  };
+    AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING, 'true').catch(() => undefined);
+  }, []);
 
-  const toggleTheme = async () => {
-    const nextTheme = !isDarkMode;
-    setIsDarkMode(nextTheme);
-    try {
-      await AsyncStorage.setItem(STORAGE_KEYS.THEME, nextTheme ? 'dark' : 'light');
-    } catch (e) {
-      console.warn('Failed to save theme setting:', e);
-    }
-  };
+  const toggleTheme = useCallback(() => {
+    setIsDarkMode((prev) => {
+      const next = !prev;
+      AsyncStorage.setItem(STORAGE_KEYS.THEME, next ? 'dark' : 'light').catch(() => undefined);
+      return next;
+    });
+  }, []);
 
-  const toggleFavorite = async (toolId: string) => {
-    const updated = favorites.includes(toolId)
-      ? favorites.filter((id) => id !== toolId)
-      : [...favorites, toolId];
+  const toggleFavorite = useCallback((toolId: string) => {
+    setFavorites((prev) => {
+      const updated = prev.includes(toolId)
+        ? prev.filter((id) => id !== toolId)
+        : [...prev, toolId];
+      AsyncStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(updated)).catch(() => undefined);
+      return updated;
+    });
+  }, []);
 
-    setFavorites(updated);
-    try {
-      await AsyncStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(updated));
-    } catch (e) {
-      console.warn('Failed to save favorites:', e);
-    }
-  };
+  const isFavorite = useCallback((toolId: string) => favorites.includes(toolId), [favorites]);
 
-  const isFavorite = (toolId: string) => favorites.includes(toolId);
-
-  const addRecentTool = async (toolId: string) => {
-    const filtered = recentTools.filter((id) => id !== toolId);
-    const updated = [toolId, ...filtered].slice(0, 10);
-    setRecentTools(updated);
-    try {
-      await AsyncStorage.setItem(STORAGE_KEYS.RECENTS, JSON.stringify(updated));
-    } catch (e) {
-      console.warn('Failed to save recent tools:', e);
-    }
-  };
+  const addRecentTool = useCallback((toolId: string) => {
+    setRecentTools((prev) => {
+      const updated = [toolId, ...prev.filter((id) => id !== toolId)].slice(0, 8);
+      AsyncStorage.setItem(STORAGE_KEYS.RECENTS, JSON.stringify(updated)).catch(() => undefined);
+      return updated;
+    });
+  }, []);
 
   const theme = isDarkMode ? darkTheme : lightTheme;
 
-  return (
-    <AppContext.Provider
-      value={{
-        isDarkMode,
-        theme,
-        toggleTheme,
-        favorites,
-        toggleFavorite,
-        isFavorite,
-        recentTools,
-        addRecentTool,
-        isLoading,
-        hasCompletedOnboarding,
-        completeOnboarding,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  const value = useMemo(
+    () => ({
+      isDarkMode,
+      theme,
+      toggleTheme,
+      favorites,
+      toggleFavorite,
+      isFavorite,
+      recentTools,
+      addRecentTool,
+      isLoading,
+      hasCompletedOnboarding,
+      completeOnboarding,
+    }),
+    [
+      isDarkMode,
+      theme,
+      toggleTheme,
+      favorites,
+      toggleFavorite,
+      isFavorite,
+      recentTools,
+      addRecentTool,
+      isLoading,
+      hasCompletedOnboarding,
+      completeOnboarding,
+    ]
   );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
 
 export const useApp = () => {

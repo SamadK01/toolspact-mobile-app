@@ -6,19 +6,20 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { SvgXml } from 'react-native-svg';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
-import { pickDocument, PickedFile, formatBytes } from '../../../utils/filePicker';
+import { pickDocument, PickedFile, formatBytes, readFileAsText } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
 
-const INITIAL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <circle cx="50" cy="50" r="40" fill="#6366F1" stroke="#4F46E5" stroke-width="4"/>
-  <path d="M35 50 L45 60 L65 40" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+const INITIAL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="42" fill="#6366F1" stroke="#4F46E5" stroke-width="4"/>
+  <path d="M32 50 L45 63 L70 38" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
 export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -29,21 +30,36 @@ export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) =
   const [copied, setCopied] = useState(false);
 
   const handlePickSvg = async () => {
-    const file = await pickDocument();
-    if (file) {
+    const file = await pickDocument('svg');
+    if (!file) return;
+    try {
+      const content = await readFileAsText(file.uri);
+      if (!content.includes('<svg')) {
+        Alert.alert('Invalid SVG', 'The selected file does not appear to contain valid SVG markup.');
+        return;
+      }
       setSelectedFile(file);
-      setSvgCode(`<!-- Imported from ${file.name} (${formatBytes(file.size)}) -->\n` + INITIAL_SVG);
+      setSvgCode(content);
+      setStatusMsg(`Loaded ${file.name} (${formatBytes(content.length)})`);
+    } catch (e: any) {
+      Alert.alert('Read Error', e?.message || 'Could not read SVG file.');
     }
   };
 
   const optimizeSvg = () => {
+    const before = svgCode.length;
     const clean = svgCode
+      .replace(/<\?xml[\s\S]*?\?>/gi, '')
       .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<metadata[\s\S]*?<\/metadata>/gi, '')
       .replace(/>\s+</g, '><')
+      .replace(/\s{2,}/g, ' ')
       .trim();
 
+    const after = clean.length;
+    const savedPct = before > 0 ? Math.max(0, Math.round(((before - after) / before) * 100)) : 0;
     setSvgCode(clean);
-    setStatusMsg(`SVG XML optimized! Stripped unused cruft and metadata.`);
+    setStatusMsg(`Optimized SVG: ${formatBytes(before)} → ${formatBytes(after)} (${savedPct}% smaller)`);
   };
 
   const copySvg = () => {
@@ -53,22 +69,24 @@ export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) =
   };
 
   const handleDownload = async () => {
-    const uri = selectedFile?.uri || '';
-    const name = selectedFile ? selectedFile.name : 'vector_icon.svg';
-    await downloadFileToDevice(uri, name, 'Download SVG Vector');
+    if (!svgCode.trim()) return;
+    const name = selectedFile?.name?.endsWith('.svg') ? selectedFile.name : 'vector_icon.svg';
+    await downloadFileToDevice(svgCode, name, 'document');
   };
 
   const handleShare = async () => {
-    const uri = selectedFile?.uri || '';
-    const name = selectedFile ? selectedFile.name : 'vector_icon.svg';
-    await shareFile(uri, name, 'Share SVG Vector');
+    if (!svgCode.trim()) return;
+    const name = selectedFile?.name?.endsWith('.svg') ? selectedFile.name : 'vector_icon.svg';
+    await shareFile(svgCode, name, 'Share SVG Vector');
   };
 
+  const canPreview = svgCode.includes('<svg') && svgCode.includes('</svg>');
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
       <Header
         title="SVG Editor & Optimizer"
-        subtitle="Edit raw SVG code & strip metadata cruft"
+        subtitle="Preview, edit raw SVG & strip metadata"
         showBack
         onBack={() => navigation.goBack()}
         rightAction={
@@ -79,22 +97,34 @@ export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) =
       />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* Upload Button */}
+        {/* Live SVG Visual Preview */}
+        <View style={[styles.previewCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <Text style={[styles.previewLabel, { color: theme.textSecondary }]}>Live Vector Preview</Text>
+          <View style={[styles.canvasBox, { backgroundColor: theme.inputBg, borderColor: theme.border }]}>
+            {canPreview ? (
+              <SvgXml xml={svgCode} width={130} height={130} />
+            ) : (
+              <Text style={[styles.invalidText, { color: theme.textMuted }]}>
+                Enter valid &lt;svg&gt;...&lt;/svg&gt; markup to preview
+              </Text>
+            )}
+          </View>
+        </View>
+
         <TouchableOpacity
           style={[styles.uploadBox, { backgroundColor: theme.card, borderColor: theme.border }]}
           onPress={handlePickSvg}
           activeOpacity={0.8}
         >
-          <Icon name="pen-tool" size={32} color={theme.accent} />
+          <Icon name="pen-tool" size={28} color={theme.accent} />
           <Text style={[styles.uploadTitle, { color: theme.textPrimary }]}>
-            {selectedFile ? `File: ${selectedFile.name}` : 'Pick SVG File from Storage'}
+            {selectedFile ? `Loaded: ${selectedFile.name}` : 'Import .SVG File from Storage'}
           </Text>
           <Text style={[styles.uploadSubtitle, { color: theme.textSecondary }]}>
-            {selectedFile ? `Size: ${formatBytes(selectedFile.size)}` : 'Tap to import a .svg file to edit or clean'}
+            {formatBytes(svgCode.length)} current markup size
           </Text>
         </TouchableOpacity>
 
-        {/* Action Controls */}
         <View style={styles.actionRow}>
           <TouchableOpacity style={[styles.actionBtn, { backgroundColor: theme.accent }]} onPress={optimizeSvg}>
             <Text style={styles.actionBtnText}>Optimize SVG Code</Text>
@@ -109,7 +139,6 @@ export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) =
           </TouchableOpacity>
         </View>
 
-        {/* Dual Actions (Download SVG & Share) */}
         <View style={styles.dualActionRow}>
           <TouchableOpacity
             style={[styles.dualBtn, styles.saveBtn, { backgroundColor: '#10B981' }]}
@@ -128,14 +157,12 @@ export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) =
           </TouchableOpacity>
         </View>
 
-        {/* Status */}
         {statusMsg !== '' && (
           <View style={[styles.statusBox, { backgroundColor: theme.accentLight, borderColor: theme.accent }]}>
             <Text style={[styles.statusText, { color: theme.accent }]}>✓ {statusMsg}</Text>
           </View>
         )}
 
-        {/* Code Input Area */}
         <Text style={[styles.label, { color: theme.textSecondary }]}>SVG Markup XML Source:</Text>
         <TextInput
           style={[
@@ -143,13 +170,14 @@ export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) =
             { backgroundColor: theme.inputBg, color: theme.textPrimary, borderColor: theme.border },
           ]}
           multiline
-          numberOfLines={16}
+          numberOfLines={14}
           textAlignVertical="top"
           value={svgCode}
           onChangeText={setSvgCode}
           placeholder="Paste SVG code here..."
           placeholderTextColor={theme.textMuted}
           autoCapitalize="none"
+          autoCorrect={false}
         />
       </ScrollView>
     </SafeAreaView>
@@ -157,102 +185,28 @@ export const SvgEditorScreen: React.FC<{ navigation: any }> = ({ navigation }) =
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 20,
-  },
-  headerBtn: {
-    padding: 6,
-  },
-  uploadBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 16,
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  uploadTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginTop: 6,
-  },
-  uploadSubtitle: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    marginBottom: 12,
-  },
-  actionBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-    marginRight: 8,
-  },
-  actionBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  actionBtnOutline: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  actionBtnOutlineText: {
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  dualActionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  dualBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: 12,
-  },
-  saveBtn: {
-    marginRight: 8,
-  },
-  shareBtn: {
-    marginLeft: 8,
-  },
-  dualBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-    marginLeft: 6,
-  },
-  statusBox: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 14,
-  },
-  statusText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  textArea: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 13,
-    fontFamily: 'Courier',
-    minHeight: 250,
-  },
+  container: { flex: 1 },
+  content: { padding: 20, paddingBottom: 32 },
+  headerBtn: { padding: 6 },
+  previewCard: { borderRadius: 14, borderWidth: 1, padding: 14, marginBottom: 14, alignItems: 'center' },
+  previewLabel: { fontSize: 12, fontWeight: '700', marginBottom: 10 },
+  canvasBox: { width: '100%', minHeight: 150, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', padding: 12 },
+  invalidText: { fontSize: 12 },
+  uploadBox: { borderRadius: 14, borderWidth: 1, padding: 14, alignItems: 'center', marginBottom: 14 },
+  uploadTitle: { fontSize: 14, fontWeight: '700', marginTop: 6 },
+  uploadSubtitle: { fontSize: 12, marginTop: 2 },
+  actionRow: { flexDirection: 'row', marginBottom: 12 },
+  actionBtn: { flex: 1, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 10, marginRight: 8, alignItems: 'center' },
+  actionBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  actionBtnOutline: { paddingHorizontal: 16, paddingVertical: 11, borderRadius: 10, borderWidth: 1, alignItems: 'center' },
+  actionBtnOutlineText: { fontWeight: '600', fontSize: 14 },
+  dualActionRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
+  dualBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 13, borderRadius: 12 },
+  saveBtn: { marginRight: 8 },
+  shareBtn: { marginLeft: 8 },
+  dualBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, marginLeft: 6 },
+  statusBox: { padding: 12, borderRadius: 10, borderWidth: 1, marginBottom: 14 },
+  statusText: { fontSize: 13, fontWeight: '600' },
+  label: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
+  textArea: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 13, fontFamily: 'Courier', minHeight: 220 },
 });

@@ -30,7 +30,7 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.row}>
             <View style={styles.rowLeft}>
-              <Icon name="star" size={20} color={theme.accent} />
+              <Icon name={isDarkMode ? 'moon' : 'sun'} size={20} color={theme.accent} />
               <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Dark Mode</Text>
             </View>
             <Switch
@@ -81,7 +81,7 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
           </View>
           <TouchableOpacity style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]} onPress={openWebsite}>
             <View style={styles.rowLeft}>
-              <Icon name="grid" size={20} color={theme.accent} />
+              <Icon name="globe" size={20} color={theme.accent} />
               <View><Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Created by WSK Commerce</Text><Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>tools.wskcommerce.com</Text></View>
             </View>
             <Icon name="arrow-right" size={18} color={theme.textMuted} />

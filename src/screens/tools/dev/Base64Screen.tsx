@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,14 +6,14 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
-  Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
-import { utf8ToBase64, base64ToUtf8 } from '../../../utils/cryptoUtils';
+import { utf8ToBase64, base64ToUtf8, utf8ByteLength } from '../../../utils/cryptoUtils';
+import { formatBytes } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
 
 export const Base64Screen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -34,24 +34,26 @@ export const Base64Screen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
     try {
       if (currentMode === 'encode') {
-        const result = utf8ToBase64(text);
-        setOutputText(result);
+        setOutputText(utf8ToBase64(text));
         setErrorMsg('');
       } else {
-        const result = base64ToUtf8(text);
-        setOutputText(result);
+        setOutputText(base64ToUtf8(text));
         setErrorMsg('');
       }
     } catch (e: any) {
-      setErrorMsg('Invalid Base64 string input');
+      setErrorMsg(e?.message || 'Invalid Base64 string input');
       setOutputText('');
     }
   };
 
+  useEffect(() => {
+    processText('Hello ToolsPact Mobile!', 'encode');
+  }, []);
+
   const handleModeSwitch = (newMode: 'encode' | 'decode') => {
+    if (newMode === mode) return;
     setMode(newMode);
     if (outputText && !errorMsg) {
-      setInputText(outputText);
       processText(outputText, newMode);
     } else {
       processText(inputText, newMode);
@@ -78,16 +80,19 @@ export const Base64Screen: React.FC<{ navigation: any }> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
       <Header
         title="Base64 Encoder / Decoder"
-        subtitle="Convert text to Base64 and back offline"
+        subtitle="Convert UTF-8 text to Base64 and back offline"
         showBack
         onBack={() => navigation.goBack()}
       />
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* Mode Selector */}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <View style={[styles.modeBar, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <TouchableOpacity
             style={[styles.modeTab, mode === 'encode' && { backgroundColor: theme.accent }]}
@@ -107,7 +112,6 @@ export const Base64Screen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {/* Input Box */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.label, { color: theme.textSecondary }]}>
             {mode === 'encode' ? 'Plain Text Input:' : 'Base64 Encoded Input:'}
@@ -139,19 +143,17 @@ export const Base64Screen: React.FC<{ navigation: any }> = ({ navigation }) => {
           autoCorrect={false}
         />
 
-        {/* Error Notification */}
         {errorMsg !== '' && (
           <View style={[styles.errorBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: theme.error }]}>
             <Text style={[styles.errorText, { color: theme.error }]}>⚠️ {errorMsg}</Text>
           </View>
         )}
 
-        {/* Output Box */}
         {outputText !== '' && (
           <View style={styles.outputSection}>
             <View style={styles.sectionHeader}>
               <Text style={[styles.label, { color: theme.textSecondary }]}>
-                {mode === 'encode' ? 'Base64 Result:' : 'Decoded Plain Text:'}
+                {mode === 'encode' ? 'Base64 Result' : 'Decoded Plain Text'} ({formatBytes(utf8ByteLength(inputText))} → {formatBytes(utf8ByteLength(outputText))}):
               </Text>
               <TouchableOpacity onPress={copyToClipboard} style={styles.copyBtn}>
                 <Icon name={copied ? 'check' : 'copy'} size={16} color={copied ? theme.success : theme.accent} />
@@ -174,7 +176,6 @@ export const Base64Screen: React.FC<{ navigation: any }> = ({ navigation }) => {
               value={outputText}
             />
 
-            {/* Dual Action Buttons (Download File & Share Result) */}
             <View style={styles.dualActionRow}>
               <TouchableOpacity
                 style={[styles.dualBtn, styles.saveBtn, { backgroundColor: '#10B981' }]}
@@ -200,98 +201,24 @@ export const Base64Screen: React.FC<{ navigation: any }> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 20,
-  },
-  modeBar: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 4,
-    marginBottom: 20,
-  },
-  modeTab: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  modeTabText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  clearText: {
-    fontSize: 12,
-  },
-  textArea: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 14,
-    fontFamily: 'Courier',
-    minHeight: 140,
-  },
-  errorBox: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginTop: 12,
-  },
-  errorText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  outputSection: {
-    marginTop: 20,
-  },
-  copyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  copyBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
-  outputArea: {
-    minHeight: 140,
-    marginBottom: 16,
-  },
-  dualActionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  dualBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: 12,
-  },
-  saveBtn: {
-    marginRight: 8,
-  },
-  shareBtn: {
-    marginLeft: 8,
-  },
-  dualBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-    marginLeft: 6,
-  },
+  container: { flex: 1 },
+  content: { padding: 18, paddingBottom: 32, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  modeBar: { flexDirection: 'row', borderRadius: 12, borderWidth: 1, padding: 4, marginBottom: 20 },
+  modeTab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
+  modeTabText: { fontSize: 13, fontWeight: '700' },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: '600' },
+  clearText: { fontSize: 12 },
+  textArea: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 14, fontFamily: 'Courier', minHeight: 130 },
+  errorBox: { padding: 12, borderRadius: 10, borderWidth: 1, marginTop: 12 },
+  errorText: { fontSize: 13, fontWeight: '600' },
+  outputSection: { marginTop: 20 },
+  copyBtn: { flexDirection: 'row', alignItems: 'center' },
+  copyBtnText: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
+  outputArea: { minHeight: 130, marginBottom: 16 },
+  dualActionRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  dualBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 13, borderRadius: 12 },
+  saveBtn: { marginRight: 8 },
+  shareBtn: { marginLeft: 8 },
+  dualBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, marginLeft: 6 },
 });

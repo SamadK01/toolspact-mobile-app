@@ -19,17 +19,27 @@ jest.mock('react-native-share', () => ({
   open: jest.fn(() => Promise.resolve()),
 }));
 
+jest.mock('react-native-fs', () => ({
+  CachesDirectoryPath: '/tmp',
+  DocumentDirectoryPath: '/tmp',
+  readFile: jest.fn(() => Promise.resolve('')),
+  writeFile: jest.fn(() => Promise.resolve()),
+  stat: jest.fn(() => Promise.resolve({ size: 0 })),
+}));
+
 jest.mock('@react-native-camera-roll/camera-roll', () => ({
-  CameraRoll: { saveAsset: jest.fn(() => Promise.resolve()) },
+  CameraRoll: { save: jest.fn(() => Promise.resolve()), saveAsset: jest.fn(() => Promise.resolve()) },
 }));
 
 jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(() => Promise.resolve({ assets: [] })),
+  launchCamera: jest.fn(() => Promise.resolve({ assets: [] })),
 }));
 
 jest.mock('@react-native-documents/picker', () => ({
   pick: jest.fn(() => Promise.resolve([])),
-  types: { images: 'images', video: 'video', pdf: 'pdf' },
+  keepLocalCopy: jest.fn(() => Promise.resolve([])),
+  types: { images: 'images', video: 'video', pdf: 'pdf', xls: 'xls', xlsx: 'xlsx', csv: 'csv', plainText: 'text/plain', docx: 'docx', doc: 'doc', allFiles: '*/*' },
   isErrorWithCode: jest.fn(() => false),
   errorCodes: { OPERATION_CANCELED: 'OPERATION_CANCELED' },
 }));

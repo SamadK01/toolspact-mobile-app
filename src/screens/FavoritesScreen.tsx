@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
-  View,
-  Text,
+  FlatList,
   StyleSheet,
-  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
@@ -14,83 +15,80 @@ import { Icon } from '../components/common/Icon';
 
 export const FavoritesScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme, favorites, addRecentTool } = useApp();
+  const { width } = useWindowDimensions();
+  const horizontalPadding = width < 360 ? 14 : 20;
 
-  const favoriteTools = useMemo(() => {
-    return favorites
-      .map((id) => TOOLS_REGISTRY.find((t) => t.id === id))
-      .filter((t): t is ToolItem => t !== undefined);
-  }, [favorites]);
+  const favoriteTools = useMemo(
+    () =>
+      favorites
+        .map((id) => TOOLS_REGISTRY.find((t) => t.id === id))
+        .filter((t): t is ToolItem => t !== undefined),
+    [favorites]
+  );
 
-  const handleToolPress = (tool: ToolItem) => {
-    addRecentTool(tool.id);
-    navigation.navigate(tool.screenName, { tool });
-  };
+  const handleToolPress = useCallback(
+    (tool: ToolItem) => {
+      addRecentTool(tool.id);
+      navigation.navigate(tool.screenName, { tool });
+    },
+    [addRecentTool, navigation]
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: ToolItem }) => (
+      <View style={[styles.itemWrap, { paddingHorizontal: horizontalPadding }]}>
+        <ToolCard tool={item} onPress={() => handleToolPress(item)} />
+      </View>
+    ),
+    [handleToolPress, horizontalPadding]
+  );
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>Favorites</Text>
-        <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
-          Your quick access tools ({favoriteTools.length})
+      <View style={[styles.header, { paddingHorizontal: horizontalPadding }]}>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]} maxFontSizeMultiplier={1.2}>
+          Favorites
+        </Text>
+        <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]} maxFontSizeMultiplier={1.15}>
+          Your quick-access tools ({favoriteTools.length})
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {favoriteTools.length === 0 ? (
+      <FlatList
+        data={favoriteTools}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        removeClippedSubviews
+        ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Icon name="star" size={48} color={theme.textMuted} />
+            <Icon name="star" size={46} color={theme.textMuted} />
             <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>No Favorites Yet</Text>
             <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-              Tap the star icon on any tool to save it here for instant 1-tap access.
+              Tap the star icon on any tool to pin it here for instant 1-tap access.
             </Text>
           </View>
-        ) : (
-          favoriteTools.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} onPress={() => handleToolPress(tool)} />
-          ))
-        )}
-      </ScrollView>
+        }
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 14,
     paddingBottom: 10,
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
   },
-  headerTitle: {
-    fontSize: 26,
-    fontWeight: '800',
-  },
-  headerSubtitle: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 24,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 80,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginTop: 16,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 8,
-    paddingHorizontal: 30,
-    lineHeight: 20,
-  },
+  headerTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  headerSubtitle: { fontSize: 13, marginTop: 2 },
+  scrollContent: { paddingTop: 6, paddingBottom: 24 },
+  itemWrap: { width: '100%', maxWidth: 680, alignSelf: 'center' },
+  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 80 },
+  emptyTitle: { fontSize: 18, fontWeight: '700', marginTop: 16 },
+  emptySubtitle: { fontSize: 14, textAlign: 'center', marginTop: 8, paddingHorizontal: 30, lineHeight: 20 },
 });

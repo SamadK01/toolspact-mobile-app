@@ -5,33 +5,38 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Image,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
 import { pickImage, PickedFile, formatBytes } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
-
-const DEFAULT_SWATCHES = [
-  { hex: '#6366F1', name: 'Dominant Indigo', rgb: 'rgb(99, 102, 241)' },
-  { hex: '#8B5CF6', name: 'Vibrant Purple', rgb: 'rgb(139, 92, 246)' },
-  { hex: '#10B981', name: 'Emerald Accent', rgb: 'rgb(16, 185, 129)' },
-  { hex: '#F59E0B', name: 'Amber Glow', rgb: 'rgb(245, 158, 11)' },
-  { hex: '#0F172A', name: 'Deep Background', rgb: 'rgb(15, 23, 42)' },
-];
+import { extractColorsNative, ExtractedColor } from '../../../utils/imageProcessor';
 
 export const ColorExtractorScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme } = useApp();
   const [selectedFile, setSelectedFile] = useState<PickedFile | null>(null);
+  const [swatches, setSwatches] = useState<ExtractedColor[]>([]);
+  const [isExtracting, setIsExtracting] = useState(false);
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
 
   const handlePickImage = async () => {
     const file = await pickImage();
-    if (file) {
-      setSelectedFile(file);
+    if (!file) return;
+    setSelectedFile(file);
+    setIsExtracting(true);
+    try {
+      const extracted = await extractColorsNative(file.uri, 6);
+      setSwatches(extracted);
+    } catch (e: any) {
+      Alert.alert('Extraction Error', e?.message || 'Could not extract colors from this image.');
+    } finally {
+      setIsExtracting(false);
     }
   };
 
@@ -42,26 +47,35 @@ export const ColorExtractorScreen: React.FC<{ navigation: any }> = ({ navigation
   };
 
   const handleDownloadPalette = async () => {
-    const jsonStr = JSON.stringify(DEFAULT_SWATCHES, null, 2);
+    if (swatches.length === 0) return;
+    const jsonStr = JSON.stringify(
+      { source: selectedFile?.name || 'image', colors: swatches },
+      null,
+      2
+    );
     await downloadFileToDevice(jsonStr, 'extracted_palette.json', 'document');
   };
 
   const handleSharePalette = async () => {
-    const jsonStr = JSON.stringify(DEFAULT_SWATCHES, null, 2);
+    if (swatches.length === 0) return;
+    const jsonStr = JSON.stringify(
+      { source: selectedFile?.name || 'image', colors: swatches },
+      null,
+      2
+    );
     await shareFile(jsonStr, 'extracted_palette.json', 'Share Color Palette');
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
       <Header
         title="Color Palette & Eyedropper"
-        subtitle="Extract dominant HEX / RGB / HSL color codes"
+        subtitle="Extract real HEX / RGB / HSL swatches from photos"
         showBack
         onBack={() => navigation.goBack()}
       />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Upload Card */}
         <TouchableOpacity
           style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
           onPress={handlePickImage}
@@ -82,7 +96,7 @@ export const ColorExtractorScreen: React.FC<{ navigation: any }> = ({ navigation
               <Icon name="palette" size={40} color={theme.accent} />
               <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Select Image to Inspect Colors</Text>
               <Text style={[styles.cardSub, { color: theme.textSecondary }]}>
-                Tap to pick any photo from gallery to extract color palette swatches.
+                Tap to pick any photo from gallery to extract its real dominant color palette.
               </Text>
               <View style={[styles.primaryBtn, { backgroundColor: theme.accent }]}>
                 <Text style={styles.primaryBtnText}>Pick Image</Text>
@@ -91,173 +105,124 @@ export const ColorExtractorScreen: React.FC<{ navigation: any }> = ({ navigation
           )}
         </TouchableOpacity>
 
-        <Text style={[styles.label, { color: theme.textSecondary }]}>Extracted Color Swatches:</Text>
+        {isExtracting && (
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator size="small" color={theme.accent} />
+            <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+              Analyzing image pixels...
+            </Text>
+          </View>
+        )}
 
-        {DEFAULT_SWATCHES.map((item) => (
-          <TouchableOpacity
-            key={item.hex}
-            style={[styles.colorCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-            onPress={() => copyColor(item.hex)}
-          >
-            <View style={[styles.colorBlock, { backgroundColor: item.hex }]} />
-            <View style={styles.colorInfo}>
-              <Text style={[styles.colorName, { color: theme.textPrimary }]}>{item.name}</Text>
-              <Text style={[styles.colorHex, { color: theme.textSecondary }]}>
-                {item.hex} · {item.rgb}
-              </Text>
+        {swatches.length > 0 && (
+          <>
+            <View style={styles.paletteBar}>
+              {swatches.map((s) => (
+                <View key={s.hex} style={[styles.paletteSegment, { backgroundColor: s.hex }]} />
+              ))}
             </View>
-            <View style={styles.copyWrapper}>
-              <Icon name={copiedHex === item.hex ? 'check' : 'copy'} size={18} color={copiedHex === item.hex ? theme.success : theme.accent} />
-              <Text style={[styles.copyLabel, { color: copiedHex === item.hex ? theme.success : theme.accent }]}>
-                {copiedHex === item.hex ? 'Copied' : 'Copy'}
-              </Text>
+
+            <Text style={[styles.label, { color: theme.textSecondary }]}>
+              Extracted Color Swatches ({swatches.length}) — tap to copy HEX:
+            </Text>
+
+            {swatches.map((item, idx) => (
+              <TouchableOpacity
+                key={`${item.hex}-${idx}`}
+                style={[styles.colorCard, { backgroundColor: theme.card, borderColor: theme.border }]}
+                onPress={() => copyColor(item.hex)}
+              >
+                <View style={[styles.colorBlock, { backgroundColor: item.hex }]} />
+                <View style={styles.colorInfo}>
+                  <View style={styles.swatchTitleRow}>
+                    <Text style={[styles.colorName, { color: theme.textPrimary }]}>
+                      {item.hex} · {item.percentage}%
+                    </Text>
+                    {item.contrast && (
+                      <View style={[styles.contrastPill, { backgroundColor: theme.accentLight }]}>
+                        <Text style={[styles.contrastText, { color: theme.accent }]}>{item.contrast}</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={[styles.colorHex, { color: theme.textSecondary }]} numberOfLines={1}>
+                    {item.rgb}
+                  </Text>
+                  <Text style={[styles.colorHex, { color: theme.textMuted }]} numberOfLines={1}>
+                    {item.hsl}
+                  </Text>
+                </View>
+                <View style={styles.copyWrapper}>
+                  <Icon
+                    name={copiedHex === item.hex ? 'check' : 'copy'}
+                    size={18}
+                    color={copiedHex === item.hex ? theme.success : theme.accent}
+                  />
+                  <Text
+                    style={[
+                      styles.copyLabel,
+                      { color: copiedHex === item.hex ? theme.success : theme.accent },
+                    ]}
+                  >
+                    {copiedHex === item.hex ? 'Copied' : 'Copy'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+
+            <View style={styles.dualActionRow}>
+              <TouchableOpacity
+                style={[styles.dualBtn, { backgroundColor: '#10B981' }]}
+                onPress={handleDownloadPalette}
+              >
+                <Icon name="download" size={18} color="#FFFFFF" />
+                <Text style={styles.dualBtnText}>Download JSON</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.dualBtn, { backgroundColor: theme.accent }]}
+                onPress={handleSharePalette}
+              >
+                <Icon name="share" size={18} color="#FFFFFF" />
+                <Text style={styles.dualBtnText}>Share Palette</Text>
+              </TouchableOpacity>
             </View>
-          </TouchableOpacity>
-        ))}
-
-        {/* Dual Actions for Palette Download & Share */}
-        <View style={styles.dualActionRow}>
-          <TouchableOpacity
-            style={[styles.dualBtn, { backgroundColor: '#10B981' }]}
-            onPress={handleDownloadPalette}
-          >
-            <Icon name="download" size={18} color="#FFFFFF" />
-            <Text style={styles.dualBtnText}>Download Palette JSON</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.dualBtn, { backgroundColor: theme.accent }]}
-            onPress={handleSharePalette}
-          >
-            <Icon name="share" size={18} color="#FFFFFF" />
-            <Text style={styles.dualBtnText}>Share Palette</Text>
-          </TouchableOpacity>
-        </View>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 20,
-  },
-  card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 20,
-    marginBottom: 16,
-  },
-  placeholderWrap: {
-    alignItems: 'center',
-  },
-  previewWrap: {
-    alignItems: 'center',
-    width: '100%',
-  },
-  previewImage: {
-    width: '100%',
-    height: 180,
-    borderRadius: 12,
-  },
-  fileName: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  changeBtn: {
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  changeBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 10,
-  },
-  cardSub: {
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 4,
-    marginBottom: 16,
-  },
-  primaryBtn: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  primaryBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 10,
-  },
-  colorCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  colorBlock: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-  },
-  colorInfo: {
-    marginLeft: 12,
-    flex: 1,
-  },
-  colorName: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  colorHex: {
-    fontSize: 12,
-    marginTop: 2,
-    fontFamily: 'Courier',
-  },
-  copyWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  copyLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
-  dualActionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 14,
-    gap: 10,
-  },
-  dualBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
-    gap: 6,
-  },
-  dualBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-  },
+  container: { flex: 1 },
+  content: { padding: 18, paddingBottom: 32, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  card: { borderRadius: 16, borderWidth: 1, padding: 20, marginBottom: 16 },
+  placeholderWrap: { alignItems: 'center' },
+  previewWrap: { alignItems: 'center', width: '100%' },
+  previewImage: { width: '100%', height: 180, borderRadius: 12 },
+  fileName: { fontSize: 14, fontWeight: '700' },
+  changeBtn: { marginTop: 10, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
+  changeBtnText: { fontSize: 12, fontWeight: '600' },
+  cardTitle: { fontSize: 16, fontWeight: '700', marginTop: 10 },
+  cardSub: { fontSize: 13, textAlign: 'center', marginTop: 4, marginBottom: 16 },
+  primaryBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  loadingWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, gap: 10 },
+  loadingText: { fontSize: 13, fontWeight: '600' },
+  paletteBar: { flexDirection: 'row', height: 22, borderRadius: 10, overflow: 'hidden', marginBottom: 14 },
+  paletteSegment: { flex: 1 },
+  label: { fontSize: 13, fontWeight: '600', marginBottom: 10 },
+  colorCard: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1, marginBottom: 10 },
+  colorBlock: { width: 46, height: 46, borderRadius: 10 },
+  colorInfo: { marginLeft: 12, flex: 1, minWidth: 0 },
+  swatchTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  contrastPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 },
+  contrastText: { fontSize: 10, fontWeight: '700' },
+  colorName: { fontSize: 14, fontWeight: '700' },
+  colorHex: { fontSize: 11, marginTop: 2, fontFamily: 'Courier' },
+  copyWrapper: { flexDirection: 'row', alignItems: 'center' },
+  copyLabel: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
+  dualActionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, gap: 10 },
+  dualBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 12, gap: 6 },
+  dualBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
 });
-

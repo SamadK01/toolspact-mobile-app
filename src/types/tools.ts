@@ -17,6 +17,7 @@ export interface ToolItem {
   iconName: string;
   isPopular?: boolean;
   isNew?: boolean;
+  requiresInternet?: boolean;
   keywords: string[];
   screenName: string;
 }
@@ -24,6 +25,7 @@ export interface ToolItem {
 export interface CategoryInfo {
   id: ToolCategory;
   name: string;
+  shortName?: string;
   description: string;
   iconName: string;
 }

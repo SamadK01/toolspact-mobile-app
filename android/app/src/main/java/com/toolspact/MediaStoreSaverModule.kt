@@ -25,12 +25,18 @@ class MediaStoreSaverModule(private val context: ReactApplicationContext) : Reac
         return
       }
 
-      val collection = when (category) {
+      val safeCategory = if (category == "image" && (mimeType == "image/x-icon" || mimeType == "image/svg+xml")) {
+        "document"
+      } else {
+        category
+      }
+
+      val collection = when (safeCategory) {
         "image" -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         "video" -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         else -> MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
       }
-      val relativePath = when (category) {
+      val relativePath = when (safeCategory) {
         "image" -> "Pictures/ToolsPact"
         "video" -> "Movies/ToolsPact"
         else -> "Download/ToolsPact"

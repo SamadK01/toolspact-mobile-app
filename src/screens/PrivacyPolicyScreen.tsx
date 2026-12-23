@@ -12,7 +12,7 @@ export const PrivacyPolicyScreen: React.FC<{ navigation: any }> = ({ navigation 
   const openWebsite = () => Linking.openURL(WEBSITE_URL).catch(() => undefined);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.container, { backgroundColor: theme.background }]}>
       <Header title="Privacy Policy" subtitle="Your data stays in your control" showBack onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.hero, { backgroundColor: theme.accentLight, borderColor: theme.border }]}>

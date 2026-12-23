@@ -1,13 +1,15 @@
 import { Alert, NativeModules, Platform, PermissionsAndroid } from 'react-native';
+import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 
 export type FileCategory = 'image' | 'video' | 'document';
 
 const { MediaStoreSaver } = NativeModules as {
-  MediaStoreSaver?: { save: (source: string, fileName: string, mimeType: string, category: FileCategory) => Promise<string> };
+  MediaStoreSaver?: {
+    save: (source: string, fileName: string, mimeType: string, category: FileCategory) => Promise<string>;
+  };
 };
 
-// Safe CameraRoll loading to prevent runtime null module crashes
 let CameraRoll: any = null;
 try {
   CameraRoll = require('@react-native-camera-roll/camera-roll').CameraRoll;
@@ -21,14 +23,10 @@ async function requestAndroidPermissions(category: FileCategory): Promise<boolea
   try {
     if (Platform.Version >= 33) {
       if (category === 'image') {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES
-        );
+        const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES);
         return granted === PermissionsAndroid.RESULTS.GRANTED;
       } else if (category === 'video') {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.READ_MEDIA_VIDEO
-        );
+        const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_MEDIA_VIDEO);
         return granted === PermissionsAndroid.RESULTS.GRANTED;
       }
       return true;
@@ -49,9 +47,50 @@ async function requestAndroidPermissions(category: FileCategory): Promise<boolea
   }
 }
 
-/**
- * Format string content or URI into a valid data URI or file URI if needed.
- */
+export function mimeTypeFor(fileName: string): string {
+  const ext = fileName.split('.').pop()?.toLowerCase() || '';
+  const types: Record<string, string> = {
+    avif: 'image/avif',
+    csv: 'text/csv',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    gif: 'image/gif',
+    html: 'text/html',
+    ico: 'image/x-icon',
+    jpeg: 'image/jpeg',
+    jpg: 'image/jpeg',
+    json: 'application/json',
+    md: 'text/markdown',
+    mov: 'video/quicktime',
+    mp4: 'video/mp4',
+    pdf: 'application/pdf',
+    png: 'image/png',
+    svg: 'image/svg+xml',
+    txt: 'text/plain',
+    webm: 'video/webm',
+    webp: 'image/webp',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    xml: 'application/xml',
+    zip: 'application/zip',
+  };
+  return types[ext] || 'application/octet-stream';
+}
+
+function detectCategory(fileName: string, customCategory?: FileCategory | string): FileCategory {
+  if (customCategory === 'image' || customCategory === 'video' || customCategory === 'document') {
+    return customCategory;
+  }
+  const ext = fileName.split('.').pop()?.toLowerCase() || '';
+  // Note: .ico and .svg are saved to Downloads because Android MediaStore.Images rejects them
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(ext)) {
+    return 'image';
+  }
+  if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext)) {
+    return 'video';
+  }
+  return 'document';
+}
+
 function prepareFileUrl(fileUri: string, fileName: string): string {
   if (!fileUri) return '';
 
@@ -67,52 +106,58 @@ function prepareFileUrl(fileUri: string, fileName: string): string {
 
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
   if (fileUri.startsWith('<svg') || ext === 'svg') {
-    return `data:image/svg+xml;utf8,${encodeURIComponent(fileUri)}`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fileUri)}`;
   }
 
-  const isBase64 = !fileUri.includes('<') && !fileUri.includes('\n') && fileUri.length > 100 && !fileUri.includes(' ');
-  if (isBase64) {
-    const mimeType =
-      ext === 'pdf'
-        ? 'application/pdf'
-        : ext === 'png'
-        ? 'image/png'
-        : ext === 'jpg' || ext === 'jpeg'
-        ? 'image/jpeg'
-        : ext === 'json'
-        ? 'application/json'
-        : 'application/octet-stream';
-    return `data:${mimeType};base64,${fileUri}`;
+  const isBinaryExt = ['pdf', 'xlsx', 'docx', 'doc', 'zip', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'ico'].includes(ext);
+  const looksBase64 = !fileUri.includes('<') && !fileUri.includes('\n') && !fileUri.includes(' ') && /^[A-Za-z0-9+/=]+$/.test(fileUri);
+  if (isBinaryExt && looksBase64) {
+    return `data:${mimeTypeFor(fileName)};base64,${fileUri}`;
   }
 
-  return `data:text/plain;charset=utf-8,${encodeURIComponent(fileUri)}`;
-}
-
-function mimeTypeFor(fileName: string): string {
-  const ext = fileName.split('.').pop()?.toLowerCase();
-  const types: Record<string, string> = {
-    csv: 'text/csv', gif: 'image/gif', ico: 'image/x-icon', jpeg: 'image/jpeg', jpg: 'image/jpeg',
-    json: 'application/json', pdf: 'application/pdf', png: 'image/png', svg: 'image/svg+xml',
-    txt: 'text/plain', webp: 'image/webp', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  };
-  return types[ext || ''] || 'application/octet-stream';
+  return `data:${mimeTypeFor(fileName)};charset=utf-8,${encodeURIComponent(fileUri)}`;
 }
 
 /**
- * Fallback saving dialog via native share sheet ("Choose where to save your file").
+ * Ensures we have a real local file:// URI for native Share sheets on Android/iOS.
  */
+async function materializeForShare(preparedUrl: string, fileName: string): Promise<string> {
+  if (preparedUrl.startsWith('file://') || preparedUrl.startsWith('content://')) {
+    return preparedUrl;
+  }
+  if (preparedUrl.startsWith('data:')) {
+    try {
+      const comma = preparedUrl.indexOf(',');
+      if (comma !== -1) {
+        const header = preparedUrl.slice(0, comma);
+        const body = preparedUrl.slice(comma + 1);
+        const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const outPath = `${RNFS.CachesDirectoryPath}/${Date.now()}_${safeName}`;
+        if (header.includes(';base64')) {
+          await RNFS.writeFile(outPath, body, 'base64');
+        } else {
+          await RNFS.writeFile(outPath, decodeURIComponent(body), 'utf8');
+        }
+        return `file://${outPath}`;
+      }
+    } catch (err) {
+      console.warn('materializeForShare fallback:', err);
+    }
+  }
+  return preparedUrl;
+}
+
 async function fallbackSaveViaShare(url: string, fileName: string): Promise<boolean> {
   try {
-    const shareOptions = {
+    const shareUrl = await materializeForShare(url, fileName);
+    await Share.open({
       title: 'Choose where to save your file',
-      message: 'Choose where to save your file',
       filename: fileName,
-      url,
+      url: shareUrl,
+      type: mimeTypeFor(fileName),
       saveToFiles: true,
       failOnCancel: false,
-    };
-
-    await Share.open(shareOptions);
+    });
     return true;
   } catch (shareErr: any) {
     if (
@@ -127,9 +172,6 @@ async function fallbackSaveViaShare(url: string, fileName: string): Promise<bool
   }
 }
 
-/**
- * DIRECT DOWNLOAD & SAVE helper (Never crashes, zero RNFS dependency).
- */
 export async function downloadFileToDevice(
   fileUri: string,
   fileName: string = 'file',
@@ -140,38 +182,30 @@ export async function downloadFileToDevice(
     return false;
   }
 
-  const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  const isImage = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico'].includes(ext);
-  const isVideo = ['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext);
-  const category: FileCategory =
-    customCategory === 'image' || customCategory === 'video' || customCategory === 'document'
-      ? customCategory
-      : isImage
-      ? 'image'
-      : isVideo
-      ? 'video'
-      : 'document';
-
+  const category = detectCategory(fileName, customCategory);
   const preparedUrl = prepareFileUrl(fileUri, fileName);
 
   try {
     if (Platform.OS === 'android' && Platform.Version >= 29 && MediaStoreSaver?.save) {
       const savedUri = await MediaStoreSaver.save(preparedUrl, fileName, mimeTypeFor(fileName), category);
-      const location = category === 'document' ? 'Downloads/ToolsPact' : 'your Gallery in the ToolsPact album';
+      const location =
+        category === 'document'
+          ? `Downloads/ToolsPact/${fileName}`
+          : `your Gallery (ToolsPact album) as ${fileName}`;
       Alert.alert('Download Complete', `Saved to ${location}.`);
       return Boolean(savedUri);
     }
 
-    // Media saving via CameraRoll if available
     if ((category === 'image' || category === 'video') && CameraRoll?.save) {
       try {
         const hasPerm = await requestAndroidPermissions(category);
         if (hasPerm) {
-          await CameraRoll.save(preparedUrl, {
+          const fileUrl = await materializeForShare(preparedUrl, fileName);
+          await CameraRoll.save(fileUrl, {
             type: category === 'video' ? 'video' : 'photo',
             album: 'ToolsPact',
           });
-          Alert.alert('Download Complete', 'Saved to Gallery!');
+          Alert.alert('Download Complete', `Saved ${fileName} to Gallery!`);
           return true;
         }
       } catch (camErr: any) {
@@ -179,7 +213,6 @@ export async function downloadFileToDevice(
       }
     }
 
-    // Fallback save dialog for documents or if direct gallery save fails
     return await fallbackSaveViaShare(preparedUrl, fileName);
   } catch (error: any) {
     console.warn('downloadFileToDevice exception, using save fallback:', error?.message || error);
@@ -189,9 +222,6 @@ export async function downloadFileToDevice(
 
 export const saveFileToDevice = downloadFileToDevice;
 
-/**
- * SHARE ACTION (Opens native Android / iOS share sheet).
- */
 export async function shareFile(
   fileUri: string,
   fileName: string = 'file',
@@ -204,14 +234,14 @@ export async function shareFile(
 
   try {
     const preparedUrl = prepareFileUrl(fileUri, fileName);
-    const shareOptions = {
+    const shareUrl = await materializeForShare(preparedUrl, fileName);
+    await Share.open({
       title,
       filename: fileName,
-      url: preparedUrl,
+      url: shareUrl,
+      type: mimeTypeFor(fileName),
       failOnCancel: false,
-    };
-
-    await Share.open(shareOptions);
+    });
     return true;
   } catch (error: any) {
     if (
@@ -225,5 +255,3 @@ export async function shareFile(
     return false;
   }
 }
-
-

@@ -2,6 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { HomeScreen } from '../screens/HomeScreen';
 import { CategoriesScreen } from '../screens/CategoriesScreen';
@@ -48,6 +49,8 @@ const Stack = createNativeStackNavigator();
 
 function BottomTabs() {
   const { theme } = useApp();
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 8);
 
   return (
     <Tab.Navigator
@@ -56,12 +59,13 @@ function BottomTabs() {
         tabBarStyle: {
           backgroundColor: theme.tabBar,
           borderTopColor: theme.border,
-          height: 60,
-          paddingBottom: 8,
+          height: 56 + bottomPad,
+          paddingBottom: bottomPad,
           paddingTop: 8,
         },
         tabBarActiveTintColor: theme.tabBarActive,
         tabBarInactiveTintColor: theme.tabBarInactive,
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -105,12 +109,12 @@ function BottomTabs() {
 }
 
 export function RootNavigator() {
-  const { theme } = useApp();
+  const { theme, isDarkMode } = useApp();
 
   return (
     <NavigationContainer
       theme={{
-        dark: true,
+        dark: isDarkMode,
         colors: {
           primary: theme.accent,
           background: theme.background,
