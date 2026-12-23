@@ -14,6 +14,7 @@ import { PDFDocument } from 'pdf-lib';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { StepIndicator } from '../../../components/common/StepIndicator';
 import {
   capturePhoto,
   pickImage,
@@ -119,6 +120,10 @@ export const DocScannerScreen: React.FC<{ navigation: any }> = ({ navigation }) 
       />
 
       <ScrollView contentContainerStyle={styles.content}>
+        <StepIndicator
+          steps={['Capture', 'Filter', 'Save PDF']}
+          currentStep={pdfResult ? 3 : selectedImage ? 2 : 1}
+        />
         <View style={[styles.uploadBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
           {selectedImage ? (
             <View style={styles.previewWrap}>

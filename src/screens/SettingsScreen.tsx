@@ -8,12 +8,13 @@ import {
   Switch,
   Linking,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Icon } from '../components/common/Icon';
 
 export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme, isDarkMode, toggleTheme } = useApp();
+  const insets = useSafeAreaInsets();
   const openWebsite = () => Linking.openURL('https://tools.wskcommerce.com/').catch(() => undefined);
 
   return (
@@ -25,7 +26,10 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 12) + 92 }]}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PREFERENCES</Text>
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.row}>

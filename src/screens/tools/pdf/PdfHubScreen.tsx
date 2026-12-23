@@ -15,6 +15,7 @@ import { PDFDocument } from 'pdf-lib';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { StepIndicator } from '../../../components/common/StepIndicator';
 import {
   pickDocument,
   pickMultipleDocuments,
@@ -242,6 +243,18 @@ export const PdfHubScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <StepIndicator
+          steps={['Pick Files', 'Build PDF', 'Save']}
+          currentStep={
+            outputPdf
+              ? 3
+              : (activeTab === 'merge' && mergeFiles.length > 0) ||
+                (activeTab === 'split' && Boolean(splitFile)) ||
+                (activeTab === 'imageToPdf' && pickedImages.length > 0)
+              ? 2
+              : 1
+          }
+        />
         {activeTab === 'merge' && (
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <Icon name="files" size={38} color={theme.accent} />

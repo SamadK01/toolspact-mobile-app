@@ -139,6 +139,28 @@ export async function pickVideo(): Promise<PickedFile | null> {
   }
 }
 
+export async function pickMultipleVideos(limit: number = 6): Promise<PickedFile[]> {
+  try {
+    const result: ImagePickerResponse = await launchImageLibrary({
+      mediaType: 'video',
+      selectionLimit: limit,
+    });
+
+    if (result.didCancel || !result.assets?.length) return [];
+    if (result.errorMessage) {
+      Alert.alert('Video Picker Error', result.errorMessage);
+      return [];
+    }
+
+    return result.assets.map((asset, i) =>
+      assetToPickedFile(asset, `clip_${i + 1}.mp4`, 'video/mp4')
+    );
+  } catch (e: any) {
+    Alert.alert('Video Picker Error', e?.message || String(e));
+    return [];
+  }
+}
+
 function getPickerTypes(preset: 'pdf' | 'spreadsheet' | 'docx' | 'svg' | 'resume' | 'all') {
   switch (preset) {
     case 'pdf':

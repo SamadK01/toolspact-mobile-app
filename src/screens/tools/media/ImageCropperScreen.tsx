@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { StepIndicator } from '../../../components/common/StepIndicator';
 import { pickImage, PickedFile, formatBytes } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
 import {
@@ -104,6 +105,10 @@ export const ImageCropperScreen: React.FC<{ navigation: any }> = ({ navigation }
       />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <StepIndicator
+          steps={['Pick Photo', 'Crop & Turn', 'Save']}
+          currentStep={croppedResult ? 3 : selectedFile ? 2 : 1}
+        />
         <TouchableOpacity
           style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
           onPress={handlePickImage}

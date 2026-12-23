@@ -1,6 +1,7 @@
 import { Alert, NativeModules, Platform, PermissionsAndroid } from 'react-native';
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
+import { showAppToast } from '../components/common/ToastOverlay';
 
 export type FileCategory = 'image' | 'video' | 'document';
 
@@ -178,7 +179,7 @@ export async function downloadFileToDevice(
   customCategory?: FileCategory | string
 ): Promise<boolean> {
   if (!fileUri) {
-    Alert.alert('Download Error', 'No file available to download.');
+    showAppToast({ title: 'Nothing to Download', message: 'Generate or pick a file first.', type: 'error' });
     return false;
   }
 
@@ -191,8 +192,16 @@ export async function downloadFileToDevice(
       const location =
         category === 'document'
           ? `Downloads/ToolsPact/${fileName}`
-          : `your Gallery (ToolsPact album) as ${fileName}`;
-      Alert.alert('Download Complete', `Saved to ${location}.`);
+          : `Gallery (ToolsPact) · ${fileName}`;
+      showAppToast({
+        title: 'Saved to Device',
+        message: location,
+        type: 'success',
+        actionLabel: 'Share',
+        onAction: () => {
+          shareFile(preparedUrl, fileName, `Share ${fileName}`).catch(() => undefined);
+        },
+      });
       return Boolean(savedUri);
     }
 
@@ -205,7 +214,15 @@ export async function downloadFileToDevice(
             type: category === 'video' ? 'video' : 'photo',
             album: 'ToolsPact',
           });
-          Alert.alert('Download Complete', `Saved ${fileName} to Gallery!`);
+          showAppToast({
+            title: 'Saved to Gallery',
+            message: fileName,
+            type: 'success',
+            actionLabel: 'Share',
+            onAction: () => {
+              shareFile(fileUrl, fileName, `Share ${fileName}`).catch(() => undefined);
+            },
+          });
           return true;
         }
       } catch (camErr: any) {

@@ -1,6 +1,7 @@
 import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
@@ -10,18 +11,18 @@ import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
 
-// Phase 2: Dev & Text Tools
+// Dev & Text Tools
 import { JsonFormatterScreen } from '../screens/tools/dev/JsonFormatterScreen';
 import { Base64Screen } from '../screens/tools/dev/Base64Screen';
 import { HashGeneratorScreen } from '../screens/tools/dev/HashGeneratorScreen';
 import { MarkdownStudioScreen } from '../screens/tools/dev/MarkdownStudioScreen';
 import { FaviconGeneratorScreen } from '../screens/tools/dev/FaviconGeneratorScreen';
 
-// Phase 3: Spreadsheet Tools
+// Spreadsheet Tools
 import { XlsxToCsvScreen } from '../screens/tools/spreadsheet/XlsxToCsvScreen';
 import { CsvToXlsxScreen } from '../screens/tools/spreadsheet/CsvToXlsxScreen';
 
-// Phase 4: PDF & Document Suite
+// PDF & Document Suite
 import { PdfHubScreen } from '../screens/tools/pdf/PdfHubScreen';
 import { PdfCompressorScreen } from '../screens/tools/pdf/PdfCompressorScreen';
 import { DocScannerScreen } from '../screens/tools/pdf/DocScannerScreen';
@@ -30,7 +31,7 @@ import { WordToPdfScreen } from '../screens/tools/doc/WordToPdfScreen';
 import { PdfToWordScreen } from '../screens/tools/doc/PdfToWordScreen';
 import { AtsCheckerScreen } from '../screens/tools/doc/AtsCheckerScreen';
 
-// Phase 5 & 6: Media, Video & Vector Tools
+// Media, Video & Vector Tools
 import { ImageCompressorScreen } from '../screens/tools/media/ImageCompressorScreen';
 import { BgRemoverScreen } from '../screens/tools/media/BgRemoverScreen';
 import { FormatConverterScreen } from '../screens/tools/media/FormatConverterScreen';
@@ -47,63 +48,99 @@ import { Icon } from '../components/common/Icon';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-function BottomTabs() {
+const TAB_META: Record<string, { label: string; icon: string }> = {
+  HomeTab: { label: 'Home', icon: 'home' },
+  CategoriesTab: { label: 'Categories', icon: 'grid' },
+  FavoritesTab: { label: 'Saved', icon: 'star' },
+  SettingsTab: { label: 'Settings', icon: 'settings' },
+};
+
+function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { theme } = useApp();
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 8);
 
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: theme.tabBar,
-          borderTopColor: theme.border,
-          height: 56 + bottomPad,
-          paddingBottom: bottomPad,
-          paddingTop: 8,
+    <View
+      style={[
+        styles.floatingOuter,
+        {
+          backgroundColor: theme.background,
+          paddingBottom: Math.max(insets.bottom, 10),
         },
-        tabBarActiveTintColor: theme.tabBarActive,
-        tabBarInactiveTintColor: theme.tabBarInactive,
-        tabBarAllowFontScaling: false,
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-        },
-      }}
+      ]}
     >
-      <Tab.Screen
-        name="HomeTab"
-        component={HomeScreen}
-        options={{
-          tabBarLabel: 'Home',
-          tabBarIcon: ({ color, size }) => <Icon name="home" size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
-        name="CategoriesTab"
-        component={CategoriesScreen}
-        options={{
-          tabBarLabel: 'Categories',
-          tabBarIcon: ({ color, size }) => <Icon name="grid" size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
-        name="FavoritesTab"
-        component={FavoritesScreen}
-        options={{
-          tabBarLabel: 'Favorites',
-          tabBarIcon: ({ color, size }) => <Icon name="star" size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
-        name="SettingsTab"
-        component={SettingsScreen}
-        options={{
-          tabBarLabel: 'Settings',
-          tabBarIcon: ({ color, size }) => <Icon name="settings" size={size} color={color} />,
-        }}
-      />
+      <View
+        style={[
+          styles.floatingPill,
+          {
+            backgroundColor: theme.tabBar,
+            borderColor: theme.tabBarBorder,
+            shadowColor: theme.shadowColor,
+          },
+        ]}
+      >
+        {state.routes.map((route, index) => {
+          const isFocused = state.index === index;
+          const meta = TAB_META[route.name] || { label: route.name, icon: 'grid' };
+          const { options } = descriptors[route.key];
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name);
+            }
+          };
+
+          return (
+            <TouchableOpacity
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              accessibilityLabel={options.tabBarAccessibilityLabel || meta.label}
+              onPress={onPress}
+              activeOpacity={0.8}
+              style={[
+                styles.tabItem,
+                isFocused && { backgroundColor: theme.tabBarActiveBg },
+              ]}
+            >
+              <Icon
+                name={isFocused && meta.icon === 'star' ? 'star-filled' : meta.icon}
+                size={20}
+                color={isFocused ? theme.tabBarActive : theme.tabBarInactive}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: isFocused ? theme.tabBarActive : theme.tabBarInactive },
+                ]}
+                numberOfLines={1}
+                allowFontScaling={false}
+              >
+                {meta.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function BottomTabs() {
+  return (
+    <Tab.Navigator
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
+    >
+      <Tab.Screen name="HomeTab" component={HomeScreen} />
+      <Tab.Screen name="CategoriesTab" component={CategoriesScreen} />
+      <Tab.Screen name="FavoritesTab" component={FavoritesScreen} />
+      <Tab.Screen name="SettingsTab" component={SettingsScreen} />
     </Tab.Navigator>
   );
 }
@@ -131,22 +168,22 @@ export function RootNavigator() {
         },
       }}
     >
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         <Stack.Screen name="MainTabs" component={BottomTabs} />
         <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
 
-        {/* Phase 2: Dev & Text Utilities */}
+        {/* Dev & Text Utilities */}
         <Stack.Screen name="JsonFormatter" component={JsonFormatterScreen} />
         <Stack.Screen name="Base64" component={Base64Screen} />
         <Stack.Screen name="HashGenerator" component={HashGeneratorScreen} />
         <Stack.Screen name="MarkdownStudio" component={MarkdownStudioScreen} />
         <Stack.Screen name="FaviconGenerator" component={FaviconGeneratorScreen} />
 
-        {/* Phase 3: Spreadsheet & Data Tools */}
+        {/* Spreadsheet & Data Tools */}
         <Stack.Screen name="XlsxToCsv" component={XlsxToCsvScreen} />
         <Stack.Screen name="CsvToXlsx" component={CsvToXlsxScreen} />
 
-        {/* Phase 4: PDF & Document Suite */}
+        {/* PDF & Document Suite */}
         <Stack.Screen name="PdfHub" component={PdfHubScreen} />
         <Stack.Screen name="PdfCompressor" component={PdfCompressorScreen} />
         <Stack.Screen name="DocScanner" component={DocScannerScreen} />
@@ -155,7 +192,7 @@ export function RootNavigator() {
         <Stack.Screen name="PdfToWord" component={PdfToWordScreen} />
         <Stack.Screen name="AtsChecker" component={AtsCheckerScreen} />
 
-        {/* Phase 5 & 6: Media, Video & Vector Suite */}
+        {/* Media, Video & Vector Suite */}
         <Stack.Screen name="ImageCompressor" component={ImageCompressorScreen} />
         <Stack.Screen name="BgRemover" component={BgRemoverScreen} />
         <Stack.Screen name="FormatConverter" component={FormatConverterScreen} />
@@ -170,3 +207,38 @@ export function RootNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  floatingOuter: {
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    alignItems: 'center',
+  },
+  floatingPill: {
+    width: '100%',
+    maxWidth: 460,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 6,
+    borderRadius: 24,
+    borderWidth: 1,
+    elevation: 12,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.24,
+    shadowRadius: 16,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 18,
+    gap: 3,
+  },
+  tabLabel: {
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
+});

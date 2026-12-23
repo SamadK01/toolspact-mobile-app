@@ -1,25 +1,32 @@
 import React, { useCallback, useState } from 'react';
 import {
   FlatList,
+  LayoutAnimation,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { CATEGORIES, TOOLS_REGISTRY } from '../data/toolsRegistry';
 import { categoryColors } from '../theme/colors';
-import { Icon } from '../components/common/Icon';
 import { ToolCard } from '../components/common/ToolCard';
+import { GradientBadge } from '../components/common/GradientBadge';
+import { PressableScale } from '../components/common/PressableScale';
 import { CategoryInfo, ToolItem } from '../types/tools';
 
 export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme, addRecentTool } = useApp();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [expandedCat, setExpandedCat] = useState<string | null>(CATEGORIES[0].id);
-  const horizontalPadding = width < 360 ? 14 : 20;
+  const horizontalPadding = width < 360 ? 14 : 18;
+
+  const handleToggleCat = useCallback((catId: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpandedCat((prev) => (prev === catId ? null : catId));
+  }, []);
 
   const handleToolPress = useCallback(
     (tool: ToolItem) => {
@@ -37,20 +44,25 @@ export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
 
       return (
         <View style={[styles.categoryBlock, { paddingHorizontal: horizontalPadding }]}>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => setExpandedCat(isOpen ? null : cat.id)}
+          <PressableScale
+            onPress={() => handleToggleCat(cat.id)}
+            scaleTo={0.98}
             style={[
               styles.categoryHeaderCard,
               {
                 backgroundColor: theme.card,
                 borderColor: isOpen ? theme.accent : theme.border,
+                shadowColor: theme.shadowColor,
               },
             ]}
           >
-            <View style={[styles.iconCircle, { backgroundColor: catColor.bg }]}>
-              <Icon name={cat.iconName} size={20} color="#FFFFFF" />
-            </View>
+            <GradientBadge
+              iconName={cat.iconName}
+              colors={catColor.gradient}
+              size={44}
+              iconSize={20}
+              borderRadius={13}
+            />
             <View style={styles.catTitleWrapper}>
               <Text style={[styles.catName, { color: theme.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {cat.name}
@@ -59,12 +71,20 @@ export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
                 {cat.description}
               </Text>
             </View>
-            <View style={[styles.countPill, { backgroundColor: theme.accentLight }]}>
-              <Text style={[styles.countText, { color: theme.accent }]} maxFontSizeMultiplier={1.1}>
+            <View
+              style={[
+                styles.countPill,
+                { backgroundColor: isOpen ? theme.accent : theme.accentLight },
+              ]}
+            >
+              <Text
+                style={[styles.countText, { color: isOpen ? '#FFFFFF' : theme.accent }]}
+                maxFontSizeMultiplier={1.1}
+              >
                 {toolsInCat.length}
               </Text>
             </View>
-          </TouchableOpacity>
+          </PressableScale>
 
           {isOpen && (
             <View style={styles.toolsList}>
@@ -76,7 +96,7 @@ export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
         </View>
       );
     },
-    [expandedCat, handleToolPress, horizontalPadding, theme]
+    [expandedCat, handleToggleCat, handleToolPress, horizontalPadding, theme]
   );
 
   return (
@@ -86,7 +106,7 @@ export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
           Categories
         </Text>
         <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]} maxFontSizeMultiplier={1.15}>
-          Tap any category to open its tools
+          7 organized suites · tap any category to explore
         </Text>
       </View>
 
@@ -94,7 +114,7 @@ export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
         data={CATEGORIES}
         keyExtractor={(item) => item.id}
         renderItem={renderCategory}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 92 }}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews
         initialNumToRender={7}
@@ -114,7 +134,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
   headerSubtitle: { fontSize: 13, marginTop: 2 },
-  scrollContent: { paddingBottom: 28 },
   categoryBlock: {
     marginTop: 12,
     width: '100%',
@@ -125,16 +144,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 13,
-    borderRadius: 15,
+    borderRadius: 17,
     borderWidth: 1,
-  },
-  iconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
   },
   catTitleWrapper: { marginLeft: 12, flex: 1, minWidth: 0, marginRight: 8 },
   catName: { fontSize: 15.5, fontWeight: '700' },

@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { StepIndicator } from '../../../components/common/StepIndicator';
 import { pickImage, PickedFile, formatBytes, readFileAsBase64, writeTextToCache } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
 import { compressImageNative } from '../../../utils/imageProcessor';
@@ -100,6 +101,10 @@ export const FormatConverterScreen: React.FC<{ navigation: any }> = ({ navigatio
       />
 
       <ScrollView contentContainerStyle={styles.content}>
+        <StepIndicator
+          steps={['Pick Photo', 'Format', 'Save']}
+          currentStep={convertedOutput ? 3 : selectedFile ? 2 : 1}
+        />
         <TouchableOpacity
           style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
           onPress={handlePickImage}

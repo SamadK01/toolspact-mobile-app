@@ -4,6 +4,8 @@ import { ToolItem } from '../../types/tools';
 import { useApp } from '../../context/AppContext';
 import { categoryColors } from '../../theme/colors';
 import { Icon } from './Icon';
+import { GradientBadge } from './GradientBadge';
+import { PressableScale } from './PressableScale';
 
 interface ToolCardProps {
   tool: ToolItem;
@@ -13,24 +15,32 @@ interface ToolCardProps {
 }
 
 export const ToolCard: React.FC<ToolCardProps> = React.memo(
-  ({ tool, onPress, horizontal = false, cardWidth = 192 }) => {
+  ({ tool, onPress, horizontal = false, cardWidth = 196 }) => {
     const { theme, isFavorite, toggleFavorite } = useApp();
     const catColor = categoryColors[tool.category] || categoryColors['dev-tools'];
     const favorite = isFavorite(tool.id);
 
     if (horizontal) {
       return (
-        <TouchableOpacity
+        <PressableScale
+          onPress={onPress}
           style={[
             styles.horizontalContainer,
-            { backgroundColor: theme.card, borderColor: theme.border, width: cardWidth },
+            {
+              backgroundColor: theme.card,
+              borderColor: theme.border,
+              width: cardWidth,
+              shadowColor: theme.shadowColor,
+            },
           ]}
-          onPress={onPress}
-          activeOpacity={0.75}
         >
-          <View style={[styles.miniIconWrapper, { backgroundColor: catColor.bg }]}>
-            <Icon name={tool.iconName} size={19} color="#FFFFFF" />
-          </View>
+          <GradientBadge
+            iconName={tool.iconName}
+            colors={catColor.gradient}
+            size={38}
+            iconSize={18}
+            borderRadius={11}
+          />
           <View style={styles.horizontalTextWrapper}>
             <Text
               style={[styles.horizontalTitle, { color: theme.textPrimary }]}
@@ -46,22 +56,33 @@ export const ToolCard: React.FC<ToolCardProps> = React.memo(
               numberOfLines={1}
               maxFontSizeMultiplier={1.1}
             >
-              {tool.requiresInternet ? 'Online Engine' : 'Offline Ready'}
+              {tool.requiresInternet ? 'AI / Web' : 'Offline Ready'}
             </Text>
           </View>
-        </TouchableOpacity>
+        </PressableScale>
       );
     }
 
     return (
-      <TouchableOpacity
-        style={[styles.rowCard, { backgroundColor: theme.card, borderColor: theme.border }]}
+      <PressableScale
         onPress={onPress}
-        activeOpacity={0.75}
+        scaleTo={0.98}
+        style={[
+          styles.rowCard,
+          {
+            backgroundColor: theme.card,
+            borderColor: theme.border,
+            shadowColor: theme.shadowColor,
+          },
+        ]}
       >
-        <View style={[styles.iconWrapper, { backgroundColor: catColor.bg }]}>
-          <Icon name={tool.iconName} size={22} color="#FFFFFF" />
-        </View>
+        <GradientBadge
+          iconName={tool.iconName}
+          colors={catColor.gradient}
+          size={46}
+          iconSize={21}
+          borderRadius={14}
+        />
 
         <View style={styles.rowBody}>
           <Text
@@ -89,6 +110,12 @@ export const ToolCard: React.FC<ToolCardProps> = React.memo(
                 },
               ]}
             >
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: tool.requiresInternet ? theme.info : theme.success },
+                ]}
+              />
               <Text
                 style={[
                   styles.pillText,
@@ -96,7 +123,7 @@ export const ToolCard: React.FC<ToolCardProps> = React.memo(
                 ]}
                 maxFontSizeMultiplier={1.1}
               >
-                {tool.requiresInternet ? 'Web Engine' : '100% Offline'}
+                {tool.requiresInternet ? 'Web Engine' : 'Offline'}
               </Text>
             </View>
             {tool.isPopular && (
@@ -121,7 +148,7 @@ export const ToolCard: React.FC<ToolCardProps> = React.memo(
             color={favorite ? '#F59E0B' : theme.textMuted}
           />
         </TouchableOpacity>
-      </TouchableOpacity>
+      </PressableScale>
     );
   }
 );
@@ -131,27 +158,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 13,
-    borderRadius: 15,
+    borderRadius: 17,
     borderWidth: 1,
     marginBottom: 10,
-  },
-  iconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.09,
+    shadowRadius: 8,
   },
   rowBody: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 12,
+    marginLeft: 13,
     marginRight: 6,
   },
   title: {
     fontSize: 15,
     fontWeight: '700',
+    letterSpacing: -0.2,
   },
   description: {
     fontSize: 12.5,
@@ -166,9 +190,17 @@ const styles = StyleSheet.create({
     marginTop: 7,
   },
   pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingVertical: 2.5,
+    borderRadius: 7,
+    gap: 4,
+  },
+  statusDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   pillText: {
     fontSize: 10.5,
@@ -184,17 +216,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 11,
     paddingHorizontal: 12,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     marginRight: 10,
-  },
-  miniIconWrapper: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
   },
   horizontalTextWrapper: {
     marginLeft: 10,

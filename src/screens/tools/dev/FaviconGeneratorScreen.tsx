@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { StepIndicator } from '../../../components/common/StepIndicator';
 import { pickImage, PickedFile, formatBytes } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
 import { generateFaviconIcoNative, GeneratedIcoResult } from '../../../utils/imageProcessor';
@@ -77,6 +78,10 @@ export const FaviconGeneratorScreen: React.FC<{ navigation: any }> = ({ navigati
       />
 
       <ScrollView contentContainerStyle={styles.content}>
+        <StepIndicator
+          steps={['Pick Logo', 'Sizes', 'Export .ICO']}
+          currentStep={icoResult ? 3 : selectedFile ? 2 : 1}
+        />
         <TouchableOpacity
           style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
           onPress={handlePickImage}

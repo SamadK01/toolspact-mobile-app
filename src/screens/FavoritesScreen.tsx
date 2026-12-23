@@ -6,7 +6,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { TOOLS_REGISTRY } from '../data/toolsRegistry';
 import { ToolCard } from '../components/common/ToolCard';
@@ -16,7 +16,8 @@ import { Icon } from '../components/common/Icon';
 export const FavoritesScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme, favorites, addRecentTool } = useApp();
   const { width } = useWindowDimensions();
-  const horizontalPadding = width < 360 ? 14 : 20;
+  const insets = useSafeAreaInsets();
+  const horizontalPadding = width < 360 ? 14 : 18;
 
   const favoriteTools = useMemo(
     () =>
@@ -58,7 +59,7 @@ export const FavoritesScreen: React.FC<{ navigation: any }> = ({ navigation }) =
         data={favoriteTools}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingTop: 6, paddingBottom: Math.max(insets.bottom, 12) + 92 }}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews
         ListEmptyComponent={

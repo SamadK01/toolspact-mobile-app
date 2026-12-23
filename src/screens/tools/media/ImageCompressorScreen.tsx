@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { StepIndicator } from '../../../components/common/StepIndicator';
 import { pickImage, PickedFile, formatBytes } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
 import { compressImageNative } from '../../../utils/imageProcessor';
@@ -105,6 +106,10 @@ export const ImageCompressorScreen: React.FC<{ navigation: any }> = ({ navigatio
       />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <StepIndicator
+          steps={['Pick Photo', 'Adjust', 'Save']}
+          currentStep={compressedResult ? 3 : selectedFile ? 2 : 1}
+        />
         <TouchableOpacity
           style={[styles.uploadBox, { backgroundColor: theme.card, borderColor: theme.border }]}
           onPress={handlePickImage}

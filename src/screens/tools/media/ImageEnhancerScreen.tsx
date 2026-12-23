@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../../../context/AppContext';
 import { Header } from '../../../components/common/Header';
 import { Icon } from '../../../components/common/Icon';
+import { StepIndicator } from '../../../components/common/StepIndicator';
 import { pickImage, PickedFile, formatBytes } from '../../../utils/filePicker';
 import { downloadFileToDevice, shareFile } from '../../../utils/fileSaver';
 import { enhanceImageNative, ProcessedImageResult } from '../../../utils/imageProcessor';
@@ -75,6 +76,10 @@ export const ImageEnhancerScreen: React.FC<{ navigation: any }> = ({ navigation 
       />
 
       <ScrollView contentContainerStyle={styles.content}>
+        <StepIndicator
+          steps={['Pick Photo', 'Enhance', 'Save']}
+          currentStep={enhancedResult ? 3 : selectedFile ? 2 : 1}
+        />
         <TouchableOpacity
           style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
           onPress={handlePickImage}
