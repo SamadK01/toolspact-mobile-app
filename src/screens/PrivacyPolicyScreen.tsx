@@ -20,12 +20,12 @@ export const PrivacyPolicyScreen: React.FC<{ navigation: any }> = ({ navigation 
           <Text style={[styles.heroTitle, { color: theme.textPrimary }]}>Privacy-first utilities</Text>
           <Text style={[styles.heroText, { color: theme.textSecondary }]}>ToolsPact is designed to process your work on your device whenever the selected feature supports local processing.</Text>
         </View>
-        <PolicySection title="What we store" text="The app stores only your theme preference, favorite tools, recent tools, and whether you completed onboarding. This data is stored locally on your device." />
-        <PolicySection title="Your files" text="Files selected in the app are used only for the active tool and export workflow. Android exports are saved to your device's Downloads or Gallery folders." />
-        <PolicySection title="Permissions" text="Storage and media permissions are requested only when needed to select or save files. You can change permissions at any time in Android Settings." />
-        <PolicySection title="AI Background Remover" text="The Background Remover opens the ToolPact AI workflow inside the app. It requires an internet connection when the tool and its model are first loaded; the workflow processes the selected image locally in the embedded browser and caches the model on your device." />
-        <PolicySection title="External services" text="Other tools do not use a built-in cloud processing service. Future AI or server-backed features will clearly state when an internet connection or external processing is required." />
-        <PolicySection title="Contact and updates" text="For the latest policy and product information, visit the ToolsPact website." />
+        <PolicySection title="What we store" text="The app stores only your theme preference, favorite tools, recent tools, and onboarding state locally on your device. We do not require an account or upload your personal files." />
+        <PolicySection title="On-device offline processing" text="20 of 24 tools (including Image Compressor, Cropper, Enhancer, Format Converter, PDF Compressor, PDF Suite, Document Scanner, Video Compressor, Video Editor, Spreadsheets, and Developer tools) run 100% locally on your device. Exported files are saved to your device's Downloads or Gallery folders." />
+        <PolicySection title="Permissions & photo picker" text="ToolsPact uses the Android System Photo Picker and Document Picker so you grant access only to the specific files you choose. Camera permission is requested only when you tap Scan Document." />
+        <PolicySection title="AI & web-powered tools" text="4 specialized tools (AI Background Remover, Resume ATS Checker, PDF to Word, and GIF Studio) load secure ToolsPact web workflows inside the app and require an internet connection." />
+        <PolicySection title="Advertising (Google AdMob)" text="To keep all utilities free, ToolsPact displays non-intrusive ads powered by Google AdMob. Google may use device identifiers (such as the Android Advertising ID) to serve and measure ads in accordance with Google's Privacy Policy. Where required (such as the EEA/UK), you can manage your consent choice via Google's consent prompt." />
+        <PolicySection title="Contact and updates" text="For the latest privacy policy, data deletion requests, or product support, visit tools.wskcommerce.com." />
         <TouchableOpacity onPress={openWebsite} style={[styles.websiteButton, { backgroundColor: theme.accent }]}>
           <Text style={styles.websiteText}>View policy on the web</Text>
           <Icon name="arrow-right" size={18} color="#FFFFFF" />

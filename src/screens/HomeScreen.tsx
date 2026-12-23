@@ -21,6 +21,7 @@ import { ToolCard } from '../components/common/ToolCard';
 import { GradientBadge } from '../components/common/GradientBadge';
 import { PressableScale } from '../components/common/PressableScale';
 import { Icon } from '../components/common/Icon';
+import { AdBanner } from '../components/common/AdBanner';
 
 const QUICK_TOOL_IDS = ['smart-image-compressor', 'pdf-suite', 'bg-remover', 'doc-scanner'];
 const PAGE_SIZE = 8;
@@ -217,6 +218,11 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </ScrollView>
         </View>
       )}
+
+      {/* Non-intrusive Adaptive Banner Ad (collapses to 0 height if offline/unloaded) */}
+      <View style={{ paddingHorizontal: horizontalPadding }}>
+        <AdBanner marginVertical={12} />
+      </View>
 
       {/* All Tools Section Title */}
       <View style={[styles.sectionContainer, styles.listTitleRow, { paddingHorizontal: horizontalPadding }]}>

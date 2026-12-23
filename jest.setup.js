@@ -47,3 +47,48 @@ jest.mock('@react-native-documents/picker', () => ({
 jest.mock('react-native-webview', () => ({
   WebView: require('react').forwardRef((props, ref) => require('react').createElement('WebView', { ...props, ref })),
 }));
+
+jest.mock('react-native-google-mobile-ads', () => {
+  const React = require('react');
+  const mockAd = {
+    addAdEventListener: jest.fn(() => jest.fn()),
+    load: jest.fn(),
+    show: jest.fn(() => Promise.resolve()),
+  };
+  const mobileAds = jest.fn(() => ({
+    initialize: jest.fn(() => Promise.resolve([])),
+    setRequestConfiguration: jest.fn(() => Promise.resolve()),
+  }));
+  return {
+    __esModule: true,
+    default: mobileAds,
+    MobileAds: mobileAds,
+    BannerAd: (props) => React.createElement('BannerAd', props),
+    BannerAdSize: {
+      ANCHORED_ADAPTIVE_BANNER: 'ANCHORED_ADAPTIVE_BANNER',
+      BANNER: 'BANNER',
+    },
+    AdEventType: {
+      LOADED: 'loaded',
+      CLOSED: 'closed',
+      ERROR: 'error',
+    },
+    MaxAdContentRating: { G: 'G', PG: 'PG', T: 'T', MA: 'MA' },
+    AdsConsentPrivacyOptionsRequirementStatus: {
+      REQUIRED: 'REQUIRED',
+      NOT_REQUIRED: 'NOT_REQUIRED',
+      UNKNOWN: 'UNKNOWN',
+    },
+    AdsConsent: {
+      gatherConsent: jest.fn(() =>
+        Promise.resolve({ canRequestAds: false, privacyOptionsRequirementStatus: 'NOT_REQUIRED' })
+      ),
+      showPrivacyOptionsForm: jest.fn(() =>
+        Promise.resolve({ canRequestAds: false, privacyOptionsRequirementStatus: 'NOT_REQUIRED' })
+      ),
+    },
+    InterstitialAd: {
+      createForAdRequest: jest.fn(() => mockAd),
+    },
+  };
+});

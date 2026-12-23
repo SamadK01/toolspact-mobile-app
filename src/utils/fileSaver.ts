@@ -2,6 +2,7 @@ import { Alert, NativeModules, Platform, PermissionsAndroid } from 'react-native
 import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import { showAppToast } from '../components/common/ToastOverlay';
+import { recordSuccessfulExportAndMaybeShowAd } from './adManager';
 
 export type FileCategory = 'image' | 'video' | 'document';
 
@@ -18,30 +19,21 @@ try {
   console.warn('CameraRoll module missing:', e);
 }
 
-async function requestAndroidPermissions(category: FileCategory): Promise<boolean> {
+async function requestAndroidPermissions(_category: FileCategory): Promise<boolean> {
   if (Platform.OS !== 'android') return true;
+  // Android 10+ (API 29+) uses scoped MediaStore saving and System Photo Picker without broad media permissions
+  if (Platform.Version >= 29) return true;
 
   try {
-    if (Platform.Version >= 33) {
-      if (category === 'image') {
-        const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES);
-        return granted === PermissionsAndroid.RESULTS.GRANTED;
-      } else if (category === 'video') {
-        const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_MEDIA_VIDEO);
-        return granted === PermissionsAndroid.RESULTS.GRANTED;
+    const granted = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
+      {
+        title: 'Storage Permission Required',
+        message: 'ToolsPact needs permission to save files directly to your device storage.',
+        buttonPositive: 'Grant Permission',
       }
-      return true;
-    } else {
-      const granted = await PermissionsAndroid.request(
-        PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE,
-        {
-          title: 'Storage Permission Required',
-          message: 'ToolsPact needs permission to save files directly to your device storage.',
-          buttonPositive: 'Grant Permission',
-        }
-      );
-      return granted === PermissionsAndroid.RESULTS.GRANTED;
-    }
+    );
+    return granted === PermissionsAndroid.RESULTS.GRANTED;
   } catch (err) {
     console.warn('Permission request error:', err);
     return true;
@@ -202,6 +194,9 @@ export async function downloadFileToDevice(
           shareFile(preparedUrl, fileName, `Share ${fileName}`).catch(() => undefined);
         },
       });
+      if (savedUri) {
+        recordSuccessfulExportAndMaybeShowAd();
+      }
       return Boolean(savedUri);
     }
 
@@ -223,6 +218,7 @@ export async function downloadFileToDevice(
               shareFile(fileUrl, fileName, `Share ${fileName}`).catch(() => undefined);
             },
           });
+          recordSuccessfulExportAndMaybeShowAd();
           return true;
         }
       } catch (camErr: any) {

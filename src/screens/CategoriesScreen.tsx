@@ -14,6 +14,7 @@ import { categoryColors } from '../theme/colors';
 import { ToolCard } from '../components/common/ToolCard';
 import { GradientBadge } from '../components/common/GradientBadge';
 import { PressableScale } from '../components/common/PressableScale';
+import { AdBanner } from '../components/common/AdBanner';
 import { CategoryInfo, ToolItem } from '../types/tools';
 
 export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
@@ -114,7 +115,12 @@ export const CategoriesScreen: React.FC<{ navigation: any }> = ({ navigation }) 
         data={CATEGORIES}
         keyExtractor={(item) => item.id}
         renderItem={renderCategory}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 92 }}
+        ListFooterComponent={
+          <View style={[styles.footerAdWrap, { paddingHorizontal: horizontalPadding }]}>
+            <AdBanner marginVertical={14} />
+          </View>
+        }
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 28 }}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews
         initialNumToRender={7}
@@ -165,4 +171,5 @@ const styles = StyleSheet.create({
   },
   countText: { fontSize: 12, fontWeight: '800' },
   toolsList: { marginTop: 10 },
+  footerAdWrap: { width: '100%', maxWidth: 680, alignSelf: 'center' },
 });

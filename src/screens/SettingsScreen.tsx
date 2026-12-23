@@ -11,10 +11,13 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { Icon } from '../components/common/Icon';
+import { AdBanner } from '../components/common/AdBanner';
+import { isPrivacyOptionsRequired, openAdPrivacyOptions } from '../utils/adManager';
 
 export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const { theme, isDarkMode, toggleTheme } = useApp();
   const insets = useSafeAreaInsets();
+  const showAdPrivacyOption = isPrivacyOptionsRequired();
   const openWebsite = () => Linking.openURL('https://tools.wskcommerce.com/').catch(() => undefined);
 
   return (
@@ -27,7 +30,7 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 12) + 92 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 12) + 24 }]}
         showsVerticalScrollIndicator={false}
       >
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PREFERENCES</Text>
@@ -55,13 +58,30 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             </View>
             <Icon name="arrow-right" size={18} color={theme.textMuted} />
           </TouchableOpacity>
+          {showAdPrivacyOption && (
+            <TouchableOpacity
+              style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]}
+              onPress={() => openAdPrivacyOptions()}
+            >
+              <View style={styles.rowLeft}>
+                <Icon name="sliders" size={20} color={theme.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Ad Privacy Choices</Text>
+                  <Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>
+                    Manage your Google AdMob consent settings
+                  </Text>
+                </View>
+              </View>
+              <Icon name="arrow-right" size={18} color={theme.textMuted} />
+            </TouchableOpacity>
+          )}
           <View style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]}>
             <View style={styles.rowLeft}>
               <Icon name="check" size={20} color={theme.success} />
-              <View>
-                <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>100% Offline Processing</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Privacy-First Processing</Text>
                 <Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>
-                  All calculations stay strictly on your device.
+                  20 tools run 100% offline on-device; 4 AI & web tools use secure HTTPS.
                 </Text>
               </View>
             </View>
@@ -73,15 +93,15 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={[styles.row, { borderBottomWidth: 1, borderBottomColor: theme.border }]}>
             <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>App Name</Text>
-            <Text style={[styles.rowValue, { color: theme.textSecondary }]}>ToolsPact Mobile</Text>
+            <Text style={[styles.rowValue, { color: theme.textSecondary }]}>ToolsPact</Text>
           </View>
           <View style={[styles.row, { borderBottomWidth: 1, borderBottomColor: theme.border }]}>
             <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Version</Text>
-            <Text style={[styles.rowValue, { color: theme.textSecondary }]}>1.0.0 (Release Candidate)</Text>
+            <Text style={[styles.rowValue, { color: theme.textSecondary }]}>1.0.0</Text>
           </View>
           <View style={styles.row}>
-            <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Platform</Text>
-            <Text style={[styles.rowValue, { color: theme.textSecondary }]}>React Native Native CLI</Text>
+            <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Engine</Text>
+            <Text style={[styles.rowValue, { color: theme.textSecondary }]}>Native Android & On-Device</Text>
           </View>
           <TouchableOpacity style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]} onPress={openWebsite}>
             <View style={styles.rowLeft}>
@@ -91,6 +111,8 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
             <Icon name="arrow-right" size={18} color={theme.textMuted} />
           </TouchableOpacity>
         </View>
+
+        <AdBanner marginVertical={16} />
       </ScrollView>
     </SafeAreaView>
   );
