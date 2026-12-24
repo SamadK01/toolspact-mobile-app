@@ -1,19 +1,14 @@
 import { Platform } from 'react-native';
 
 /**
- * ToolsPact AdMob Configuration
+ * ToolsPact AdMob Configuration (Production Release Ready)
  *
- * LAUNCH WORKFLOW (SAFE FOR PLAY STORE):
- * - Phase 1 (Initial Play Store submission & Closed Testing):
- *   Keep `ADS_ENABLED = false` so zero "Test Ad" banners appear to reviewers or testers.
- * - Phase 2 (Once live on Play Store & AdMob account is approved):
- *   1. Replace `android_app_id` in `app.json` with your real AdMob App ID.
- *   2. Paste your real AdMob Ad Unit IDs into `PRODUCTION_AD_UNITS` below.
- *   3. Set `ADS_ENABLED = true` and `USE_TEST_ADS = false`.
- *   4. Bump `versionCode` in `android/app/build.gradle` and publish update.
+ * - Production builds use your real AdMob App ID (app.json) and Ad Unit IDs below.
+ * - Debug builds (`__DEV__`) automatically force Google official Test Ad Unit IDs
+ *   so local testing on your phone/emulator never risks invalid clicks.
  */
-export const ADS_ENABLED = false;
-export const USE_TEST_ADS = true;
+export const ADS_ENABLED = true;
+export const USE_TEST_ADS = false;
 
 const TEST_AD_UNITS = {
   banner: Platform.select({
@@ -30,14 +25,14 @@ const TEST_AD_UNITS = {
 
 const PRODUCTION_AD_UNITS = {
   banner: Platform.select({
-    android: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
+    android: 'ca-app-pub-3346791090508772/2245638238',
     ios: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
-    default: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
+    default: 'ca-app-pub-3346791090508772/2245638238',
   })!,
   interstitial: Platform.select({
-    android: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
+    android: 'ca-app-pub-3346791090508772/6284955595',
     ios: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
-    default: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
+    default: 'ca-app-pub-3346791090508772/6284955595',
   })!,
 };
 

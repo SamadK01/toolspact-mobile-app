@@ -57,9 +57,10 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-// Release builds remove unused Java/Kotlin code and resources. Use the generated
-// Android App Bundle for Play Store delivery so users receive only their device ABI.
-def enableProguardInReleaseBuilds = true
+// Release builds run R8 minification and resource shrinking. Play Store splits the
+// Android App Bundle (.aab) by ABI so users only download ~16-20 MB for their device.
+def enableMinifyInReleaseBuilds = true
+def enableShrinkResourcesInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -118,8 +119,8 @@ android {
             // Production signing: create android/keystore.properties (see keystore.properties.example).
             // Falls back to debug signing only for local verification builds when keystore.properties is absent.
             signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
-            minifyEnabled enableProguardInReleaseBuilds
-            shrinkResources enableProguardInReleaseBuilds
+            minifyEnabled enableMinifyInReleaseBuilds
+            shrinkResources enableShrinkResourcesInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
