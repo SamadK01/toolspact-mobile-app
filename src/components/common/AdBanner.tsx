@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
-import { getBannerAdUnitId } from '../../config/adsConfig';
+import { ADS_ENABLED, getBannerAdUnitId } from '../../config/adsConfig';
 import { isAdsReady, subscribeAdsReady } from '../../utils/adManager';
 import { useApp } from '../../context/AppContext';
 
@@ -28,7 +28,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({ marginVertical = 10 }) => {
     });
   }, []);
 
-  if (!adsReady || failed) {
+  if (!ADS_ENABLED || !adsReady || failed) {
     return null;
   }
 

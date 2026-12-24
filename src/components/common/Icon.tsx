@@ -377,6 +377,19 @@ export const Icon: React.FC<IconProps> = ({ name, size = 24, color = '#FFFFFF' }
           <Polyline points="9 12 11 14 15 10" />
         </Svg>
       );
+    case 'mail':
+      return (
+        <Svg {...common}>
+          <Rect x="2" y="4" width="20" height="16" rx="2" />
+          <Path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+        </Svg>
+      );
+    case 'message':
+      return (
+        <Svg {...common}>
+          <Path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </Svg>
+      );
     default:
       return (
         <Svg {...common}>

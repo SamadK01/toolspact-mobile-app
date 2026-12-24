@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Switch,
   Linking,
+  Share,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
@@ -19,6 +20,15 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
   const insets = useSafeAreaInsets();
   const showAdPrivacyOption = isPrivacyOptionsRequired();
   const openWebsite = () => Linking.openURL('https://tools.wskcommerce.com/').catch(() => undefined);
+  const openSupportEmail = (subject: string) =>
+    Linking.openURL(`mailto:support@wskcommerce.com?subject=${encodeURIComponent(subject)}`).catch(
+      () => openWebsite()
+    );
+  const shareApp = () =>
+    Share.share({
+      message:
+        'Check out ToolsPact — 24 free privacy-first PDF, Image, Video, Spreadsheet & Developer tools on mobile: https://tools.wskcommerce.com/',
+    }).catch(() => undefined);
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: theme.background }]}>
@@ -86,6 +96,56 @@ export const SettingsScreen: React.FC<{ navigation: any }> = ({ navigation }) =>
               </View>
             </View>
           </View>
+        </View>
+
+        {/* Support & Help */}
+        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>SUPPORT & HELP</Text>
+        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => openSupportEmail('ToolsPact Android Support')}
+          >
+            <View style={styles.rowLeft}>
+              <Icon name="mail" size={20} color={theme.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Contact Support</Text>
+                <Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>
+                  support@wskcommerce.com
+                </Text>
+              </View>
+            </View>
+            <Icon name="arrow-right" size={18} color={theme.textMuted} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]}
+            onPress={() => openSupportEmail('ToolsPact Bug Report / Feedback (v1.0.0)')}
+          >
+            <View style={styles.rowLeft}>
+              <Icon name="message" size={20} color={theme.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Report a Bug or Feedback</Text>
+                <Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>
+                  Tell us what to fix or add next
+                </Text>
+              </View>
+            </View>
+            <Icon name="arrow-right" size={18} color={theme.textMuted} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.row, { borderTopWidth: 1, borderTopColor: theme.border }]}
+            onPress={shareApp}
+          >
+            <View style={styles.rowLeft}>
+              <Icon name="share" size={20} color={theme.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, { color: theme.textPrimary }]}>Share ToolsPact</Text>
+                <Text style={[styles.rowSublabel, { color: theme.textSecondary }]}>
+                  Recommend to friends & teammates
+                </Text>
+              </View>
+            </View>
+            <Icon name="arrow-right" size={18} color={theme.textMuted} />
+          </TouchableOpacity>
         </View>
 
         {/* About App */}

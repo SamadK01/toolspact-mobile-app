@@ -5,7 +5,7 @@ import mobileAds, {
   InterstitialAd,
   MaxAdContentRating,
 } from 'react-native-google-mobile-ads';
-import { getInterstitialAdUnitId, INTERSTITIAL_POLICY } from '../config/adsConfig';
+import { ADS_ENABLED, getInterstitialAdUnitId, INTERSTITIAL_POLICY } from '../config/adsConfig';
 
 type Listener = (ready: boolean) => void;
 
@@ -34,7 +34,7 @@ function notifyReady() {
 }
 
 export function isAdsReady(): boolean {
-  return initialized && canRequestAds;
+  return ADS_ENABLED && initialized && canRequestAds;
 }
 
 export function isPrivacyOptionsRequired(): boolean {
@@ -99,7 +99,7 @@ function preloadInterstitial(): void {
  * Safe when offline: silently stays disabled without crashing or stalling UI.
  */
 export async function initAds(): Promise<void> {
-  if (initialized || initializing) return;
+  if (!ADS_ENABLED || initialized || initializing) return;
   initializing = true;
 
   try {

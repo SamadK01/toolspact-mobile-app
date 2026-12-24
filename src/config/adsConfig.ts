@@ -3,11 +3,16 @@ import { Platform } from 'react-native';
 /**
  * ToolsPact AdMob Configuration
  *
- * BEFORE PLAY STORE LAUNCH:
- * 1. Replace `android_app_id` in `app.json` with your real AdMob App ID.
- * 2. Paste your real AdMob Ad Unit IDs below into PRODUCTION_AD_UNITS.
- * 3. Set `USE_TEST_ADS` to `false` (in __DEV__, test ads are always forced automatically).
+ * LAUNCH WORKFLOW (SAFE FOR PLAY STORE):
+ * - Phase 1 (Initial Play Store submission & Closed Testing):
+ *   Keep `ADS_ENABLED = false` so zero "Test Ad" banners appear to reviewers or testers.
+ * - Phase 2 (Once live on Play Store & AdMob account is approved):
+ *   1. Replace `android_app_id` in `app.json` with your real AdMob App ID.
+ *   2. Paste your real AdMob Ad Unit IDs into `PRODUCTION_AD_UNITS` below.
+ *   3. Set `ADS_ENABLED = true` and `USE_TEST_ADS = false`.
+ *   4. Bump `versionCode` in `android/app/build.gradle` and publish update.
  */
+export const ADS_ENABLED = false;
 export const USE_TEST_ADS = true;
 
 const TEST_AD_UNITS = {
